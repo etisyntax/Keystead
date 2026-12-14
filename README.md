@@ -37,4 +37,4 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Status
 
-In early development.
+In development. Done so far: homepage, listings page with filters and pagination (30 sample homes), and a details page for each home with an enquiry form. Next: Supabase.

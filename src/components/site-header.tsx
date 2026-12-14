@@ -9,7 +9,12 @@ import { mainNav } from "@/lib/sample-data";
   Desktop: logo left, links centred, actions right.
   Below 1180px the links fold into a menu button on the far right.
 */
-export function SiteHeader() {
+type SiteHeaderProps = {
+  /** Label of the nav item for the current page, e.g. "Home". */
+  current?: string;
+};
+
+export function SiteHeader({ current }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the mobile menu with the Escape key.
@@ -34,17 +39,20 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Main" className="hidden gap-9 text-sm font-medium min-[1180px]:flex">
-          {mainNav.map((item) =>
-            item.href === "/" ? (
-              <Link key={item.label} href={item.href} aria-current="page" className="border-b-[1.5px] border-champagne-light py-2">
-                {item.label}
-              </Link>
-            ) : (
-              <Link key={item.label} href={item.href} className="py-2 text-white/85 transition-colors hover:text-champagne-light">
-                {item.label}
-              </Link>
-            ),
-          )}
+          {mainNav.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              aria-current={item.label === current ? "page" : undefined}
+              className={
+                item.label === current
+                  ? "border-b-[1.5px] border-champagne-light py-2"
+                  : "py-2 text-white/85 transition-colors hover:text-champagne-light"
+              }
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
         <div className="col-start-3 flex items-center gap-1.5 justify-self-end text-sm font-semibold">
@@ -83,8 +91,8 @@ export function SiteHeader() {
               key={item.label}
               href={item.href}
               onClick={() => setMenuOpen(false)}
-              aria-current={item.href === "/" ? "page" : undefined}
-              className={`px-4 py-3.5 font-serif text-[28px] font-medium ${index > 0 ? "border-t border-white/10" : ""} ${item.href === "/" ? "text-champagne-light" : ""}`}
+              aria-current={item.label === current ? "page" : undefined}
+              className={`px-4 py-3.5 font-serif text-[28px] font-medium ${index > 0 ? "border-t border-white/10" : ""} ${item.label === current ? "text-champagne-light" : ""}`}
             >
               {item.label}
             </Link>

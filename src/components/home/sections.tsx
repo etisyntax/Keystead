@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { PhotoSlot } from "@/components/photo-slot";
-import { featuredResidence, neighbourhoods, newListings, toSlug } from "@/lib/sample-data";
+import { SiteFooter } from "@/components/site-footer";
+import { toSlug } from "@/lib/filters";
+import { formatPrice, listingFacts } from "@/lib/listings";
+import { featuredResidence, neighbourhoods, newListings, totalListings } from "@/lib/sample-data";
 
 const container = "mx-auto max-w-[1360px] px-10 max-sm:px-5";
 
@@ -21,8 +24,8 @@ export function FeaturedResidence() {
   const details = [
     { label: "Bedrooms", value: home.bedrooms },
     { label: "Bathrooms", value: home.bathrooms },
-    { label: "Interior", value: `${home.floorArea} m²` },
-    { label: "Price", value: home.priceLabel },
+    { label: "Interior", value: `${home.size} m²` },
+    { label: "Price", value: formatPrice(home) },
   ];
 
   return (
@@ -31,8 +34,10 @@ export function FeaturedResidence() {
         <PhotoSlot label="Featured residence photo" className="aspect-[5/4] w-full" />
         <div className="flex max-w-[480px] flex-col gap-7">
           <p className="eyebrow text-bronze">Featured residence · {home.area}</p>
-          <h2 className="font-serif text-[64px] leading-none font-medium max-sm:text-5xl">{home.name}</h2>
-          <p className="leading-[1.7] text-body">{home.summary}</p>
+          <h2 className="font-serif text-[64px] leading-none font-medium max-sm:text-5xl">{home.title}</h2>
+          <p className="leading-[1.7] text-body">
+            A five bedroom detached home on a quiet close, with a pool, staff quarters and a garden that wraps the ground floor.
+          </p>
           <dl className="grid grid-cols-2 border-t border-line">
             {details.map((item) => (
               <div key={item.label} className="border-b border-line py-4">
@@ -64,7 +69,7 @@ export function NewListings() {
       <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
         <h2 className="font-serif text-[56px] leading-none font-medium max-sm:text-[44px]">New to the market</h2>
         <Link href="/properties" className="border-b border-ink-soft pb-1 text-sm font-semibold">
-          View all listings
+          View all {totalListings} listings
         </Link>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] items-start gap-9">
@@ -77,12 +82,10 @@ export function NewListings() {
                 <p className="eyebrow text-bronze">
                   {listing.area} · {listing.status}
                 </p>
-                <p className="text-[13px] text-muted">
-                  {listing.bedrooms} bed · {listing.floorArea} m²
-                </p>
+                <p className="text-[13px] text-muted">{listingFacts(listing)}</p>
               </div>
               <h3 className="font-serif text-[32px] leading-[1.05] font-medium group-hover:text-bronze">{listing.title}</h3>
-              <p className="font-semibold">{listing.priceLabel}</p>
+              <p className="font-semibold">{formatPrice(listing)}</p>
             </Link>
           </article>
         ))}
@@ -123,58 +126,38 @@ const agentSteps = [
 
 export function AgentsAndFooter() {
   return (
-    <section className="mt-35 bg-ink text-ivory">
-      <div className={`${container} grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-16 py-30`}>
-        <div className="flex flex-col gap-6">
-          <p className="eyebrow text-champagne">For agents and developers</p>
-          <h2 className="font-serif text-[64px] leading-none font-medium max-sm:text-5xl">Your listings deserve a better room.</h2>
-          <Link
-            href="/agents/apply"
-            className="mt-3 self-start rounded-full bg-champagne px-7 py-4 text-sm font-semibold text-ink hover:bg-champagne-light"
-          >
-            Apply to list on Keystead
-          </Link>
-        </div>
-        <ol>
-          {agentSteps.map((step, index) => (
-            <li
-              key={step.title}
-              className={`grid grid-cols-[64px_minmax(0,1fr)] border-t border-night-line py-7 ${
-                index === agentSteps.length - 1 ? "border-b" : ""
-              }`}
+    <>
+      <section className="mt-35 bg-ink text-ivory">
+        <div className={`${container} grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-16 py-30`}>
+          <div className="flex flex-col gap-6">
+            <p className="eyebrow text-champagne">For agents and developers</p>
+            <h2 className="font-serif text-[64px] leading-none font-medium max-sm:text-5xl">Your listings deserve a better room.</h2>
+            <Link
+              href="/agents/apply"
+              className="mt-3 self-start rounded-full bg-champagne px-7 py-4 text-sm font-semibold text-ink hover:bg-champagne-light"
             >
-              <span className="font-serif text-[26px] font-medium text-champagne">{step.numeral}</span>
-              <div>
-                <p className="mb-1.5 text-lg font-semibold">{step.title}</p>
-                <p className="text-[15px] leading-relaxed text-night-text">{step.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <footer className={`${container} pb-10`}>
-        <p aria-hidden="true" className="font-serif text-[clamp(80px,17vw,250px)] leading-[0.85] font-medium tracking-[-0.03em] text-[#1e2723]">
-          Keystead
-        </p>
-        <div className="mt-6 flex flex-wrap justify-between gap-6 border-t border-night-line pt-8 text-sm text-night-text">
-          <span>© 2026 Keystead · Abuja, Nigeria</span>
-          <nav aria-label="Footer" className="flex flex-wrap gap-7">
-            {[
-              ["Buy", "/properties?mode=buy"],
-              ["Rent", "/properties?mode=rent"],
-              ["Agents", "/agents"],
-              ["About", "/about"],
-              ["Contact", "/contact"],
-              ["Privacy", "/privacy"],
-            ].map(([label, href]) => (
-              <Link key={label} href={href} className="hover:text-champagne-light">
-                {label}
-              </Link>
+              Apply to list on Keystead
+            </Link>
+          </div>
+          <ol>
+            {agentSteps.map((step, index) => (
+              <li
+                key={step.title}
+                className={`grid grid-cols-[64px_minmax(0,1fr)] border-t border-night-line py-7 ${
+                  index === agentSteps.length - 1 ? "border-b" : ""
+                }`}
+              >
+                <span className="font-serif text-[26px] font-medium text-champagne">{step.numeral}</span>
+                <div>
+                  <p className="mb-1.5 text-lg font-semibold">{step.title}</p>
+                  <p className="text-[15px] leading-relaxed text-night-text">{step.text}</p>
+                </div>
+              </li>
             ))}
-          </nav>
+          </ol>
         </div>
-      </footer>
-    </section>
+      </section>
+      <SiteFooter />
+    </>
   );
 }

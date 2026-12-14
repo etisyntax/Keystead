@@ -1,0 +1,100 @@
+/*
+  Filter options and URL parsing, shared by the server (listings query)
+  and the client (homepage search, filter bar).
+  Keep this file free of listing data so it stays tiny in the browser bundle.
+*/
+
+export type Mode = "buy" | "rent";
+
+export const areas = [
+  "Maitama",
+  "Asokoro",
+  "Guzape",
+  "Wuse 2",
+  "Wuye",
+  "Jabi",
+  "Katampe Extension",
+  "Life Camp",
+  "Gwarinpa",
+  "Lokogoma",
+] as const;
+
+export const propertyTypes = [
+  { value: "detached-duplex", label: "Detached duplex" },
+  { value: "semi-detached-duplex", label: "Semi detached duplex" },
+  { value: "terrace", label: "Terrace" },
+  { value: "penthouse", label: "Penthouse" },
+  { value: "apartment", label: "Apartment" },
+  { value: "bungalow", label: "Bungalow" },
+  { value: "land", label: "Land" },
+] as const;
+
+export type PropertyType = (typeof propertyTypes)[number]["value"];
+
+// Buyers think in totals, renters in yearly rent, so each mode has its own bands.
+export const priceBands: Record<Mode, { label: string; options: { value: string; label: string }[] }> = {
+  buy: {
+    label: "Budget",
+    options: [
+      { value: "0-250000000", label: "Under ₦250m" },
+      { value: "250000000-750000000", label: "₦250m to ₦750m" },
+      { value: "750000000-", label: "Above ₦750m" },
+    ],
+  },
+  rent: {
+    label: "Rent per year",
+    options: [
+      { value: "0-10000000", label: "Under ₦10m" },
+      { value: "10000000-30000000", label: "₦10m to ₦30m" },
+      { value: "30000000-", label: "Above ₦30m" },
+    ],
+  },
+};
+
+export const bedroomOptions = ["2", "3", "4", "5"] as const;
+
+export const sortOptions = [
+  { value: "newest", label: "Newest first" },
+  { value: "price-asc", label: "Price, low to high" },
+  { value: "price-desc", label: "Price, high to low" },
+] as const;
+
+export type Filters = {
+  mode?: Mode;
+  location?: string;
+  type?: string;
+  beds?: number;
+  price?: string;
+  offPlan: boolean;
+  sort: string;
+  page: number;
+};
+
+type RawParams = Record<string, string | string[] | undefined>;
+
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
+
+/* Turns ?mode=rent&beds=3 into a typed object, ignoring anything invalid. */
+export function parseFilters(params: RawParams): Filters {
+  const mode = first(params.mode);
+  const beds = Number(first(params.beds));
+  const page = Number(first(params.page));
+  const sort = first(params.sort);
+
+  return {
+    mode: mode === "buy" || mode === "rent" ? mode : undefined,
+    location: first(params.location)?.toLowerCase(),
+    type: first(params.type),
+    beds: Number.isInteger(beds) && beds > 0 ? beds : undefined,
+    price: first(params.price),
+    offPlan: first(params.status) === "off-plan",
+    sort: sortOptions.some((option) => option.value === sort) ? sort! : "newest",
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+  };
+}
+
+export const toSlug = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");

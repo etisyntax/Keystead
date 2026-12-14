@@ -22,7 +22,7 @@ export function Hero() {
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(10,14,13,0.35)_0%,rgba(10,14,13,0)_30%,rgba(10,14,13,0)_55%,rgba(10,14,13,0.6)_100%)]"
         />
 
-        <SiteHeader />
+        <SiteHeader current="Home" />
 
         <div className="relative flex flex-1 flex-wrap items-end justify-between gap-8 px-7 pt-11 pb-7">
           <div className="flex max-w-[760px] flex-[1_1_420px] flex-col gap-5 pb-3">
