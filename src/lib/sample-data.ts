@@ -1,15 +1,12 @@
-import { getListing, listings } from "./listings";
-
 /*
   Homepage picks and site navigation.
-  The homepage reads from the same listings as the properties pages.
+  The listings themselves come from the database (see lib/data.ts);
+  these are just the ids the homepage features.
 */
 
-export const featuredResidence = getListing("maitama-house")!;
+export const featuredResidenceId = "maitama-house";
 
-export const newListings = ["ikoyi-bourdillon-apartment", "wuse-2-penthouse", "old-gra-ph-duplex"].map(
-  (id) => getListing(id)!,
-);
+export const newListingIds = ["ikoyi-bourdillon-apartment", "wuse-2-penthouse", "old-gra-ph-duplex"];
 
 export const neighbourhoods = [
   { area: "Ikoyi", city: "Lagos" },
@@ -28,5 +25,3 @@ export const mainNav = [
   { label: "New developments", href: "/properties?status=off-plan" },
   { label: "Agents", href: "/agents" },
 ];
-
-export const totalListings = listings.length;

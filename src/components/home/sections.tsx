@@ -3,7 +3,8 @@ import { PhotoSlot } from "@/components/photo-slot";
 import { SiteFooter } from "@/components/site-footer";
 import { toSlug } from "@/lib/filters";
 import { formatPrice, listingFacts } from "@/lib/listings";
-import { featuredResidence, neighbourhoods, newListings, totalListings } from "@/lib/sample-data";
+import { getListing, getListingCount, getListingsByIds } from "@/lib/data";
+import { featuredResidenceId, neighbourhoods, newListingIds } from "@/lib/sample-data";
 
 const container = "mx-auto max-w-[1360px] px-10 max-sm:px-5";
 
@@ -19,8 +20,10 @@ export function Statement() {
   );
 }
 
-export function FeaturedResidence() {
-  const home = featuredResidence;
+export async function FeaturedResidence() {
+  const result = await getListing(featuredResidenceId);
+  if (!result) return null;
+  const home = result.listing;
   const details = [
     { label: "Bedrooms", value: home.bedrooms },
     { label: "Bathrooms", value: home.bathrooms },
@@ -63,7 +66,9 @@ export function FeaturedResidence() {
   );
 }
 
-export function NewListings() {
+export async function NewListings() {
+  const [newListings, totalListings] = await Promise.all([getListingsByIds(newListingIds), getListingCount()]);
+
   return (
     <section className={`${container} pt-35`}>
       <div className="mb-12 flex flex-wrap items-end justify-between gap-4">

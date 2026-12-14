@@ -6,7 +6,7 @@ import { FilterBar } from "@/components/properties/filter-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { type Filters, cities, parseFilters, toSlug } from "@/lib/filters";
-import { queryListings } from "@/lib/listings";
+import { getListings } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Homes for sale and rent across Nigeria",
@@ -37,7 +37,7 @@ export default function PropertiesPage({ searchParams }: PageProps<"/properties"
 async function Results({ searchParams }: Pick<PageProps<"/properties">, "searchParams">) {
   const params = await searchParams;
   const filters = parseFilters(params);
-  const { items, total, page, pageCount } = queryListings(filters);
+  const { items, total, page, pageCount } = await getListings(filters);
 
   return (
     <>

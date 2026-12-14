@@ -26,6 +26,14 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase.
 - Approve or reject listings, manage categories
 - Platform analytics
 
+## Database (Supabase)
+
+1. Create a Supabase project.
+2. In the SQL Editor, run `supabase/setup.sql`. It creates the tables, Row Level Security rules and 40 sample homes, and is safe to run again.
+3. Copy `.env.example` to `.env.local` and fill in the Project URL and publishable key from Project Settings > API.
+
+Without these variables the site falls back to the built-in sample data, so it still runs.
+
 ## Getting started
 
 ```bash
@@ -37,4 +45,4 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Status
 
-In development. Done so far: homepage, listings page with city and area filters and pagination (40 sample homes across Lagos, Abuja, Port Harcourt, Ibadan and Enugu), and a details page for each home with an enquiry form. Next: Supabase.
+In development. Done so far: homepage, listings page with city and area filters and pagination (40 sample homes across Lagos, Abuja, Port Harcourt, Ibadan and Enugu), and a details page for each home with an enquiry form. Listings and enquiries now come from Supabase. Next: sign in and accounts.

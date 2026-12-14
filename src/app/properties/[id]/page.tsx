@@ -8,17 +8,24 @@ import { SaveButton } from "@/components/save-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { toSlug } from "@/lib/filters";
-import { formatPrice, getAgent, getListing, listings, similarListings, typeLabel } from "@/lib/listings";
+import { getAllListingIds, getListing, getSimilarListings } from "@/lib/data";
+import { formatPrice, typeLabel } from "@/lib/listings";
 
-/* All 30 property pages are built ahead of time as static HTML. */
-export function generateStaticParams() {
-  return listings.map((listing) => ({ id: listing.id }));
+/*
+  Every published listing is built ahead of time as static HTML.
+  Listings added later are rendered on their first visit, then cached.
+*/
+export async function generateStaticParams() {
+  const ids = await getAllListingIds();
+  // Cache Components needs at least one entry to check the page at build time.
+  return (ids.length > 0 ? ids : ["maitama-house"]).map((id) => ({ id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/properties/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const listing = getListing(id);
-  if (!listing) return { title: "Property not found" };
+  const result = await getListing(id);
+  if (!result) return { title: "Property not found" };
+  const { listing } = result;
 
   return {
     title: listing.title,
@@ -28,10 +35,11 @@ export async function generateMetadata({ params }: PageProps<"/properties/[id]">
 
 export default async function PropertyPage({ params }: PageProps<"/properties/[id]">) {
   const { id } = await params;
-  const listing = getListing(id);
-  if (!listing) notFound();
+  const result = await getListing(id);
+  if (!result) notFound();
 
-  const agent = getAgent(listing.agentId);
+  const { listing, agent } = result;
+  const similar = await getSimilarListings(listing);
   const isLand = listing.type === "land";
   const facts = isLand
     ? [
@@ -156,7 +164,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
               </div>
               <div className="border-t border-line pt-6">
                 <h2 className="mb-4 font-serif text-[26px] font-medium">Book a viewing</h2>
-                <EnquiryForm propertyTitle={listing.title} agentName={agent.name} />
+                <EnquiryForm listingId={listing.id} propertyTitle={listing.title} agentName={agent.name} />
               </div>
             </div>
           </aside>
@@ -170,7 +178,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
             </Link>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-8">
-            {similarListings(listing).map((item) => (
+            {similar.map((item) => (
               <ListingCard key={item.id} listing={item} />
             ))}
           </div>
