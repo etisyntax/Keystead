@@ -1,0 +1,42 @@
+import { PhotoSlot } from "@/components/photo-slot";
+import { SiteHeader } from "@/components/site-header";
+import { HeroSearch } from "./hero-search";
+
+/*
+  Framed hero: a rounded photo panel inset from the page edges,
+  with the glass header, headline and glass search card on top.
+  Server Component; only the header and search card ship JavaScript.
+*/
+export function Hero() {
+  return (
+    <section className="bg-ivory p-4">
+      <div className="relative flex min-h-[860px] flex-col overflow-hidden rounded-[28px] bg-[#2e3b3f] text-white">
+        <PhotoSlot
+          tone="dark"
+          label="Hero photo: a modern home with pool, wide shot"
+          className="absolute inset-0"
+        />
+        {/* Darkens the top and bottom so white text stays readable on any photo. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(10,14,13,0.35)_0%,rgba(10,14,13,0)_30%,rgba(10,14,13,0)_55%,rgba(10,14,13,0.6)_100%)]"
+        />
+
+        <SiteHeader />
+
+        <div className="relative flex flex-1 flex-wrap items-end justify-between gap-8 px-7 pt-[72px] pb-7">
+          <div className="flex max-w-[760px] flex-[1_1_520px] flex-col gap-5 pb-3">
+            <h1 className="font-serif text-[clamp(52px,6.6vw,104px)] leading-[0.95] font-medium">
+              A finer way to find <em className="text-champagne-light">home.</em>
+            </h1>
+            <p className="max-w-[460px] text-[17px] leading-relaxed text-white/90">
+              Houses and apartments for sale and rent across Abuja, each one listed by an agent we have checked.
+            </p>
+          </div>
+
+          <HeroSearch />
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,26 +1,55 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  Keystead design tokens.
+  Every colour and font in the UI comes from here, so a rebrand is one edit.
+*/
+@theme {
+  --color-ink: #0e1311;
+  --color-ink-soft: #1a201d;
+  --color-ivory: #f5f1ea;
+  --color-sand: #dcd3c3;
+  --color-line: #d5ccbc;
+  --color-muted: #5e6661;
+  --color-body: #4c544f;
+  --color-bronze: #7a5a2b;
+  --color-champagne: #d8be8c;
+  --color-champagne-light: #e9d3a6;
+  --color-night-line: #2c3631;
+  --color-night-text: #aeb6b1;
+
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    background: var(--color-ivory);
+    color: var(--color-ink-soft);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-champagne);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Small uppercase label used above headings across the site. */
+@utility eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Frosted glass surface for anything sitting on top of a photo. */
+@utility glass {
+  background: rgb(14 19 17 / 0.28);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
