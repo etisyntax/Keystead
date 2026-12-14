@@ -27,7 +27,14 @@ export type Listing = {
   price: number; // naira; yearly rent when mode is "rent"
   features: string[];
   agentId: string;
+  /** Sold or let homes drop out of search but their pages stay up. */
+  availability: Availability;
+  description: string;
+  /** Storage paths of the photos, cover first. Empty for sample homes. */
+  images: string[];
 };
+
+export type Availability = "available" | "sold" | "let";
 
 export const agents: Agent[] = [
   { id: "amara-okafor", name: "Amara Okafor", agency: "Northgate Realty" },
@@ -120,6 +127,9 @@ export const listings: Listing[] = rows.map(
     price,
     features,
     agentId: agents[index % agents.length].id,
+    availability: "available",
+    description: "",
+    images: [],
   }),
 );
 
@@ -204,3 +214,7 @@ export function listingFacts(listing: Listing) {
   if (listing.type === "land") return `${listing.size.toLocaleString("en-NG")} m² plot`;
   return `${listing.bedrooms} bed · ${listing.bathrooms} bath · ${listing.size} m²`;
 }
+
+/* The badge on a listing: "Sold" or "Let" once it is gone, otherwise its market status. */
+export const statusBadge = (listing: Pick<Listing, "status" | "availability">) =>
+  listing.availability === "sold" ? "Sold" : listing.availability === "let" ? "Let" : listing.status;

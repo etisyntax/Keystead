@@ -1,4 +1,4 @@
-import type { Listing } from "./listings";
+import type { Availability, Listing } from "./listings";
 
 /*
   How a listing row looks in Supabase, and how it maps to the Listing
@@ -20,10 +20,14 @@ export type ListingRow = {
   price: number;
   features: string[];
   agent_id: string;
+  availability?: Availability;
+  description?: string;
+  listing_images?: { path: string; position: number }[];
 };
 
+// listing_images is embedded so every card can show its cover photo.
 export const LISTING_COLUMNS =
-  "id, title, city, area, street, mode, status, type, bedrooms, bathrooms, size_sqm, price, features, agent_id";
+  "id, title, city, area, street, mode, status, type, bedrooms, bathrooms, size_sqm, price, features, agent_id, availability, description, listing_images (path, position)";
 
 export const toListing = (row: ListingRow): Listing => ({
   id: row.id,
@@ -40,4 +44,11 @@ export const toListing = (row: ListingRow): Listing => ({
   price: Number(row.price),
   features: row.features ?? [],
   agentId: row.agent_id,
+  availability: row.availability ?? "available",
+  description: row.description ?? "",
+  images: [...(row.listing_images ?? [])].sort((a, b) => a.position - b.position).map((image) => image.path),
 });
+
+/* Public web address of a photo in the listing-photos storage bucket. */
+export const photoUrl = (path: string) =>
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/listing-photos/${path}`;

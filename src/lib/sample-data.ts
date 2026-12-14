@@ -34,7 +34,7 @@ export const navByRole: Record<Role, { links: NavItem[]; secondary?: NavItem; pr
       { label: "New developments", href: "/properties?status=off-plan" },
     ],
     secondary: { label: "Sign in", href: "/sign-in" },
-    primary: { label: "List a property", href: "/sign-up" }, // points to agent sign up once the dashboard exists
+    primary: { label: "List a property", href: "/become-an-agent" },
   },
   user: {
     links: [
@@ -58,12 +58,11 @@ export const navByRole: Record<Role, { links: NavItem[]; secondary?: NavItem; pr
   },
   admin: {
     links: [
-      { label: "Overview", href: "/admin" },
-      { label: "Listings", href: "/admin/listings" },
-      { label: "Agents", href: "/admin/agents" },
-      { label: "Users", href: "/admin/users" },
+      { label: "Agent applications", href: "/admin" },
+      { label: "Listing reviews", href: "/admin/listings" },
+      { label: "Browse site", href: "/properties" },
     ],
-    secondary: { label: "View site", href: "/" },
-    primary: { label: "My account", href: "/account/settings" },
+    secondary: { label: "My account", href: "/account/settings" },
+    primary: { label: "Review queue", href: "/admin/listings" },
   },
 };

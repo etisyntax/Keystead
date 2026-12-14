@@ -4,6 +4,7 @@ const footerLinks = [
   ["Buy", "/properties?mode=buy"],
   ["Rent", "/properties?mode=rent"],
   ["New developments", "/properties?status=off-plan"],
+  ["For agents", "/become-an-agent"],
   ["Sign in", "/sign-in"],
 ] as const;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Role } from "@/lib/sample-data";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -30,7 +30,6 @@ const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.N
 */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [profileRole, setProfileRole] = useState<{ userId: string; role: Role } | null>(null);
   const [ready, setReady] = useState(!configured);
@@ -83,7 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const toggleSave = useCallback(
     async (listingId: string) => {
       if (!user) {
-        router.push(`/sign-in?next=${encodeURIComponent(pathname)}`);
+        // Read the address only when tapped, so this provider never makes a page dynamic.
+        const here = window.location.pathname + window.location.search;
+        router.push(`/sign-in?next=${encodeURIComponent(here)}`);
         return;
       }
       if (busy.current.has(listingId)) return;
@@ -120,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return next;
       });
     },
-    [user, savedIds, setSavedIds, router, pathname],
+    [user, savedIds, setSavedIds, router],
   );
 
   // Signed in but role not loaded yet: treat as a buyer, the safe default.

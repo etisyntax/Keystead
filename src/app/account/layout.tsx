@@ -19,7 +19,10 @@ export default function AccountLayout({ children }: LayoutProps<"/account">) {
       <Suspense fallback={<div className="h-[230px] bg-ink" aria-hidden="true" />}>
         <AccountHero />
       </Suspense>
-      <AccountTabs />
+      {/* The tabs read the current address, so they wait inside Suspense on dynamic pages. */}
+      <Suspense fallback={<div className="h-[61px] border-b border-line" aria-hidden="true" />}>
+        <AccountTabs />
+      </Suspense>
       <main className="mx-auto min-h-[60vh] max-w-[1360px] px-10 pt-14 pb-28 max-sm:px-5">
         <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-sand/50" aria-hidden="true" />}>
           {children}

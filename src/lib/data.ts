@@ -43,6 +43,7 @@ export function applyFilters<T>(builder: T, filters: Filters): T {
   let query = builder as unknown as FilterBuilder;
   const cityName = filters.city ? cities.find((name) => toSlug(name) === filters.city) : undefined;
 
+  query = query.eq("availability", "available"); // sold and let homes leave search results
   if (filters.mode) query = query.eq("mode", filters.mode);
   if (filters.offPlan) query = query.eq("status", "Off plan");
   if (cityName) query = query.eq("city", cityName);

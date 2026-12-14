@@ -307,3 +307,263 @@ create policy "Delete own searches" on public.saved_searches
   for delete to authenticated using ((select auth.uid()) = user_id);
 
 grant select, insert, update, delete on public.saved_searches to authenticated;
+
+-- 10. AGENTS AND LISTING MANAGEMENT
+-- Safe to run more than once.
+
+-- Agent applications: anyone signed in can apply; an admin approves or rejects.
+create table if not exists public.agent_applications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references public.profiles (id) on delete cascade,
+  full_name text not null check (char_length(full_name) between 2 and 120),
+  agency text not null check (char_length(agency) between 2 and 120),
+  phone text not null check (char_length(phone) between 7 and 20),
+  licence_number text check (licence_number is null or char_length(licence_number) <= 60),
+  city text not null,
+  about text not null default '' check (char_length(about) <= 1000),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  review_note text,
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+
+alter table public.agent_applications enable row level security;
+
+drop policy if exists "Read own application" on public.agent_applications;
+create policy "Read own application" on public.agent_applications
+  for select to authenticated using (user_id = (select auth.uid()) or public.is_admin());
+
+drop policy if exists "Apply for yourself" on public.agent_applications;
+create policy "Apply for yourself" on public.agent_applications
+  for insert to authenticated with check (user_id = (select auth.uid()) and status = 'pending');
+
+-- A rejected applicant may update their details and apply again (back to pending).
+drop policy if exists "Reapply after rejection" on public.agent_applications;
+create policy "Reapply after rejection" on public.agent_applications
+  for update to authenticated
+  using (user_id = (select auth.uid()) and status = 'rejected')
+  with check (user_id = (select auth.uid()) and status = 'pending');
+
+-- Agents get contact details for the WhatsApp button.
+alter table public.agents add column if not exists phone text;
+
+-- Listings: review state, availability, description and a view counter.
+alter table public.listings add column if not exists review_status text not null default 'approved';
+alter table public.listings drop constraint if exists listings_review_status_check;
+alter table public.listings add constraint listings_review_status_check
+  check (review_status in ('draft', 'pending', 'approved', 'rejected'));
+alter table public.listings add column if not exists review_note text;
+alter table public.listings add column if not exists availability text not null default 'available';
+alter table public.listings drop constraint if exists listings_availability_check;
+alter table public.listings add constraint listings_availability_check
+  check (availability in ('available', 'sold', 'let'));
+alter table public.listings add column if not exists description text not null default '';
+alter table public.listings add column if not exists views int not null default 0;
+alter table public.listings add column if not exists updated_at timestamptz not null default now();
+
+-- Enquiries gain a "viewing booked" status.
+alter table public.enquiries drop constraint if exists enquiries_status_check;
+alter table public.enquiries add constraint enquiries_status_check
+  check (status in ('new', 'replied', 'viewing_booked', 'closed'));
+
+-- The signed-in agent's id, or null. Used by the rules below.
+create or replace function public.my_agent_id()
+returns text
+language sql
+stable
+security definer set search_path = ''
+as $$
+  select id from public.agents where user_id = (select auth.uid());
+$$;
+
+-- Agents can add and edit their own listings, but never publish them:
+-- this trigger keeps "published" and "approved" in the admin's hands.
+create or replace function public.guard_listing_changes()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  -- The view counter below sets this flag; it may only ever add views.
+  if tg_op = 'UPDATE' and current_setting('keystead.counting_view', true) = 'on' then
+    return new;
+  end if;
+
+  if public.is_admin() then
+    new.updated_at := now();
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    new.published := false;
+    new.views := 0;
+    new.review_status := case when new.review_status = 'draft' then 'draft' else 'pending' end;
+  else
+    new.agent_id := old.agent_id;
+    new.published := old.published;
+    new.views := old.views;
+    if new.review_status not in ('draft', 'pending') then
+      new.review_status := old.review_status;
+    end if;
+    new.review_note := old.review_note;
+  end if;
+
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_listing_changes on public.listings;
+create trigger guard_listing_changes
+  before insert or update on public.listings
+  for each row execute function public.guard_listing_changes();
+
+drop policy if exists "Agents add own listings" on public.listings;
+create policy "Agents add own listings" on public.listings
+  for insert to authenticated with check (agent_id = public.my_agent_id());
+
+drop policy if exists "Agents edit own listings" on public.listings;
+create policy "Agents edit own listings" on public.listings
+  for update to authenticated
+  using (agent_id = public.my_agent_id() or public.is_admin())
+  with check (agent_id = public.my_agent_id() or public.is_admin());
+
+drop policy if exists "Agents delete own listings" on public.listings;
+create policy "Agents delete own listings" on public.listings
+  for delete to authenticated using (agent_id = public.my_agent_id() or public.is_admin());
+
+-- Photos: agents manage photos of their own listings.
+drop policy if exists "Agents add photos" on public.listing_images;
+create policy "Agents add photos" on public.listing_images
+  for insert to authenticated
+  with check (listing_id in (select l.id from public.listings l where l.agent_id = public.my_agent_id()));
+
+drop policy if exists "Agents edit photos" on public.listing_images;
+create policy "Agents edit photos" on public.listing_images
+  for update to authenticated
+  using (listing_id in (select l.id from public.listings l where l.agent_id = public.my_agent_id()));
+
+drop policy if exists "Agents remove photos" on public.listing_images;
+create policy "Agents remove photos" on public.listing_images
+  for delete to authenticated
+  using (listing_id in (select l.id from public.listings l where l.agent_id = public.my_agent_id()) or public.is_admin());
+
+-- Admin approves an application: creates the agent and switches the role.
+create or replace function public.approve_agent_application(application_id uuid)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+  app public.agent_applications;
+  new_id text;
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can approve agents';
+  end if;
+
+  select * into app from public.agent_applications where id = application_id for update;
+  if app.id is null then
+    raise exception 'Application not found';
+  end if;
+
+  new_id := trim(both '-' from regexp_replace(lower(app.full_name), '[^a-z0-9]+', '-', 'g'))
+    || '-' || substr(replace(app.user_id::text, '-', ''), 1, 6);
+
+  insert into public.agents (id, user_id, name, agency, phone, verified)
+  values (new_id, app.user_id, app.full_name, app.agency, app.phone, true)
+  on conflict (user_id) do update set name = excluded.name, agency = excluded.agency, phone = excluded.phone, verified = true;
+
+  update public.profiles set role = 'agent' where id = app.user_id and role = 'user';
+  update public.agent_applications set status = 'approved', reviewed_at = now(), review_note = null where id = application_id;
+end;
+$$;
+
+create or replace function public.reject_agent_application(application_id uuid, note text default null)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can reject agents';
+  end if;
+  update public.agent_applications set status = 'rejected', reviewed_at = now(), review_note = note where id = application_id;
+end;
+$$;
+
+-- Admin decides on a listing: approve (goes live) or reject with a note.
+create or replace function public.review_listing(listing_id text, approve boolean, note text default null)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can review listings';
+  end if;
+  update public.listings
+  set review_status = case when approve then 'approved' else 'rejected' end,
+      published = approve,
+      review_note = case when approve then null else note end
+  where id = listing_id;
+end;
+$$;
+
+-- Counts a page view. Anyone can call it; it only ever adds one to a live listing.
+create or replace function public.record_listing_view(listing_id text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  perform set_config('keystead.counting_view', 'on', true);
+  update public.listings set views = views + 1 where id = record_listing_view.listing_id and published;
+  perform set_config('keystead.counting_view', 'off', true);
+end;
+$$;
+
+-- Saves per listing, for the signed-in agent's own listings only.
+create or replace function public.my_listing_saves()
+returns table (listing_id text, saves bigint)
+language sql
+stable
+security definer set search_path = ''
+as $$
+  select s.listing_id, count(*) from public.saved_listings s
+  join public.listings l on l.id = s.listing_id
+  where l.agent_id = public.my_agent_id()
+  group by s.listing_id;
+$$;
+
+grant select, insert, update on public.agent_applications to authenticated;
+grant insert, update, delete on public.listings to authenticated;
+grant insert, update, delete on public.listing_images to authenticated;
+grant execute on function public.my_agent_id(), public.my_listing_saves() to authenticated;
+grant execute on function public.approve_agent_application(uuid), public.reject_agent_application(uuid, text),
+  public.review_listing(text, boolean, text) to authenticated;
+grant execute on function public.record_listing_view(text) to anon, authenticated;
+
+-- 11. PHOTO STORAGE: a public bucket; agents upload into a folder named after their listing.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('listing-photos', 'listing-photos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "Agents upload listing photos" on storage.objects;
+create policy "Agents upload listing photos" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'listing-photos'
+    and (storage.foldername(name))[1] in (select l.id from public.listings l where l.agent_id = public.my_agent_id())
+  );
+
+drop policy if exists "Agents delete listing photos" on storage.objects;
+create policy "Agents delete listing photos" on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'listing-photos'
+    and (
+      (storage.foldername(name))[1] in (select l.id from public.listings l where l.agent_id = public.my_agent_id())
+      or public.is_admin()
+    )
+  );

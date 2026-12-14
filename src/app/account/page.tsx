@@ -12,12 +12,12 @@ export const metadata: Metadata = { title: "Your account" };
 
 type LatestEnquiry = {
   id: string;
-  status: "new" | "replied" | "closed";
+  status: "new" | "replied" | "viewing_booked" | "closed";
   created_at: string;
   listing: { id: string; title: string; area: string; city: string } | null;
 };
 
-const statusLabel = { new: "Sent", replied: "Agent replied", closed: "Closed" } as const;
+const statusLabel = { new: "Sent", replied: "Agent replied", viewing_booked: "Viewing booked", closed: "Closed" } as const;
 
 /* Account overview: a little of everything, each with a way into its own page. */
 export default async function AccountOverviewPage() {

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Your enquiries" };
 type EnquiryRow = {
   id: string;
   message: string;
-  status: "new" | "replied" | "closed";
+  status: "new" | "replied" | "viewing_booked" | "closed";
   created_at: string;
   listing: { id: string; title: string; area: string; city: string } | null;
 };
@@ -17,6 +17,7 @@ type EnquiryRow = {
 const statusStyle = {
   new: { label: "Sent", className: "bg-white text-body" },
   replied: { label: "Agent replied", className: "bg-[#e8efe9] text-[#24543a]" },
+  viewing_booked: { label: "Viewing booked", className: "bg-ink text-ivory" },
   closed: { label: "Closed", className: "bg-sand/60 text-muted" },
 } as const;
 

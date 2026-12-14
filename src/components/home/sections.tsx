@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PhotoSlot } from "@/components/photo-slot";
+import { ListingPhoto } from "@/components/listing-photo";
 import { SiteFooter } from "@/components/site-footer";
 import { toSlug } from "@/lib/filters";
 import { formatPrice, listingFacts } from "@/lib/listings";
@@ -34,7 +34,13 @@ export async function FeaturedResidence() {
   return (
     <section className={`${container} pt-30`}>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] items-center gap-16">
-        <PhotoSlot label="Featured residence photo" className="aspect-[5/4] w-full" />
+        <ListingPhoto
+          path={home.images[0]}
+          alt={home.title}
+          label="Featured residence photo"
+          sizes="(max-width: 900px) 100vw, 640px"
+          className="aspect-[5/4] w-full"
+        />
         <div className="flex max-w-[480px] flex-col gap-7">
           <p className="eyebrow text-bronze">Featured residence · {home.area}</p>
           <h2 className="font-serif text-[64px] leading-none font-medium max-sm:text-5xl">{home.title}</h2>
@@ -82,7 +88,13 @@ export async function NewListings() {
           // The middle listing drops lower on wide screens for an editorial rhythm.
           <article key={listing.id} className={`flex flex-col gap-4.5 ${index === 1 ? "lg:pt-18" : ""}`}>
             <Link href={`/properties/${listing.id}`} className="group flex flex-col gap-4.5">
-              <PhotoSlot label="Listing photo" className="aspect-[4/5] w-full transition-opacity group-hover:opacity-90" />
+              <ListingPhoto
+                path={listing.images[0]}
+                alt={listing.title}
+                label="Listing photo"
+                sizes="(max-width: 768px) 100vw, 420px"
+                className="aspect-[4/5] w-full transition-opacity group-hover:opacity-90"
+              />
               <div className="flex justify-between gap-3">
                 <p className="eyebrow text-bronze">
                   {listing.area} · {listing.status}

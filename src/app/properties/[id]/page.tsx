@@ -10,7 +10,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { toSlug } from "@/lib/filters";
 import { getAllListingIds, getListing, getSimilarListings } from "@/lib/data";
-import { formatPrice, typeLabel } from "@/lib/listings";
+import { ListingPhoto } from "@/components/listing-photo";
+import { formatPrice, statusBadge, typeLabel } from "@/lib/listings";
 
 /*
   Every published listing is built ahead of time as static HTML.
@@ -85,17 +86,34 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
 
         {/* Gallery: one large photo and four smaller ones on wide screens. */}
         <div className="grid gap-3 md:grid-cols-4 md:grid-rows-[repeat(2,minmax(0,260px))]">
-          <PhotoSlot label="Main photo" className="aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto" />
-          {["Living room", "Kitchen", "Bedroom", "Outside"].map((label) => (
-            <PhotoSlot key={label} label={label} className="hidden md:flex" />
+          <ListingPhoto
+            path={listing.images[0]}
+            alt={listing.title}
+            label="Main photo"
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="aspect-[4/3] md:col-span-2 md:row-span-2 md:aspect-auto"
+          />
+          {["Living room", "Kitchen", "Bedroom", "Outside"].map((label, index) => (
+            <ListingPhoto
+              key={label}
+              path={listing.images[index + 1]}
+              alt={`${listing.title}, photo ${index + 2}`}
+              label={label}
+              sizes="25vw"
+              className="hidden md:flex md:h-full"
+            />
           ))}
         </div>
+        {listing.images.length > 5 && (
+          <p className="mt-3 text-sm text-muted">+ {listing.images.length - 5} more photos</p>
+        )}
 
         <div className="mt-14 flex flex-wrap items-start gap-16">
           <article className="flex min-w-0 flex-[1_1_560px] flex-col gap-10">
             <header className="flex flex-col gap-4">
               <p className="eyebrow text-bronze">
-                {listing.area}, {listing.city} · {listing.status}
+                {listing.area}, {listing.city} · {statusBadge(listing)}
               </p>
               <div className="flex items-start justify-between gap-6">
                 <h1 className="font-serif text-[clamp(40px,4.6vw,64px)] leading-none font-medium">{listing.title}</h1>
@@ -118,10 +136,11 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
 
             <section className="flex flex-col gap-4">
               <h2 className="font-serif text-[32px] font-medium">About this {isLand ? "plot" : "home"}</h2>
-              <p className="max-w-[640px] leading-[1.8] text-body">
-                {isLand
-                  ? `A ${listing.size.toLocaleString("en-NG")} m² plot on ${listing.street} in ${listing.area}, ready for a family home or a small development.`
-                  : `A ${listing.bedrooms} bedroom ${typeLabel(listing.type).toLowerCase()} on ${listing.street}, ${listing.area}, with ${listing.bathrooms} bathrooms across ${listing.size} m².`}{" "}
+              <p className="max-w-[640px] leading-[1.8] whitespace-pre-line text-body">
+                {listing.description ||
+                  (isLand
+                    ? `A ${listing.size.toLocaleString("en-NG")} m² plot on ${listing.street} in ${listing.area}, ready for a family home or a small development.`
+                    : `A ${listing.bedrooms} bedroom ${typeLabel(listing.type).toLowerCase()} on ${listing.street}, ${listing.area}, with ${listing.bathrooms} bathrooms across ${listing.size} m².`)}{" "}
                 Viewings are arranged directly with the agent, who has been verified by Keystead.
               </p>
             </section>
