@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { mainNav } from "@/lib/sample-data";
 
 /*
@@ -16,6 +17,9 @@ type SiteHeaderProps = {
 
 export function SiteHeader({ current }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, ready } = useAuth();
+  // Signed in: "Account". Signed out: "Sign in". Hidden until we know, so it never flickers.
+  const accountLink = user ? { href: "/account", label: "Account" } : { href: "/sign-in", label: "Sign in" };
 
   // Close the mobile menu with the Escape key.
   useEffect(() => {
@@ -56,8 +60,12 @@ export function SiteHeader({ current }: SiteHeaderProps) {
         </nav>
 
         <div className="col-start-3 flex items-center gap-1.5 justify-self-end text-sm font-semibold">
-          <Link href="/sign-in" className="hidden px-4 py-3.5 hover:text-champagne-light min-[560px]:block">
-            Sign in
+          <Link
+            href={accountLink.href}
+            aria-current={current === accountLink.label ? "page" : undefined}
+            className={`hidden px-4 py-3.5 transition-opacity hover:text-champagne-light min-[560px]:block ${ready ? "opacity-100" : "opacity-0"}`}
+          >
+            {accountLink.label}
           </Link>
           <Link
             href="/agents/apply"
@@ -98,8 +106,12 @@ export function SiteHeader({ current }: SiteHeaderProps) {
             </Link>
           ))}
           <div className="flex flex-wrap gap-2 px-1.5 pt-3 pb-1.5">
-            <Link href="/sign-in" className="flex-1 basis-[140px] rounded-[14px] border border-white/35 p-4 text-center text-sm font-semibold">
-              Sign in
+            <Link
+              href={accountLink.href}
+              onClick={() => setMenuOpen(false)}
+              className="flex-1 basis-[140px] rounded-[14px] border border-white/35 p-4 text-center text-sm font-semibold"
+            >
+              {accountLink.label}
             </Link>
             <Link href="/agents/apply" className="flex-1 basis-[140px] rounded-[14px] bg-champagne p-4 text-center text-sm font-semibold text-ink">
               List a property

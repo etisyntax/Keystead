@@ -2,6 +2,7 @@
 
 import { type FormEvent, useRef, useState } from "react";
 import { sendEnquiry } from "@/app/properties/[id]/actions";
+import { useAuth } from "@/components/auth-provider";
 
 type Status = "idle" | "sending" | "sent";
 
@@ -27,6 +28,10 @@ export function EnquiryForm({ listingId, propertyTitle, agentName }: EnquiryForm
   const [error, setError] = useState<string | null>(null);
   const [firstName, setFirstName] = useState("");
   const sendingRef = useRef(false);
+  const { user } = useAuth();
+  // Signed in: fill in their details. key on the form re-applies them once known.
+  const knownName = (user?.user_metadata?.full_name as string | undefined) ?? "";
+  const knownEmail = user?.email ?? "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,14 +71,22 @@ export function EnquiryForm({ listingId, propertyTitle, agentName }: EnquiryForm
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+    <form key={user?.id ?? "guest"} onSubmit={handleSubmit} className="flex flex-col gap-3.5">
       <label className={labelClass}>
         Full name
-        <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={`${fieldClass} h-12`} />
+        <input
+          name="name"
+          required
+          minLength={2}
+          maxLength={120}
+          autoComplete="name"
+          defaultValue={knownName}
+          className={`${fieldClass} h-12`}
+        />
       </label>
       <label className={labelClass}>
         Email
-        <input name="email" type="email" required autoComplete="email" className={`${fieldClass} h-12`} />
+        <input name="email" type="email" required autoComplete="email" defaultValue={knownEmail} className={`${fieldClass} h-12`} />
       </label>
       <label className={labelClass}>
         Phone (optional)

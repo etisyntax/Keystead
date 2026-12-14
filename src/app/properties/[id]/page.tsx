@@ -97,7 +97,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
               </p>
               <div className="flex items-start justify-between gap-6">
                 <h1 className="font-serif text-[clamp(40px,4.6vw,64px)] leading-none font-medium">{listing.title}</h1>
-                <SaveButton title={listing.title} variant="plain" />
+                <SaveButton listingId={listing.id} title={listing.title} variant="plain" />
               </div>
               <p className="text-body">
                 {listing.street}, {listing.area}, {listing.city}

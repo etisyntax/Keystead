@@ -1,6 +1,7 @@
 "use server";
 
-import { createPublicClient, isSupabaseConfigured } from "@/lib/supabase/public-client";
+import { isSupabaseConfigured } from "@/lib/supabase/public-client";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export type EnquiryResult = { ok: true } | { ok: false; error: string };
 
@@ -33,10 +34,16 @@ export async function sendEnquiry(listingId: string, formData: FormData): Promis
     return { ok: false, error: "Enquiries are offline right now. Please try again later." };
   }
 
+  // Acts as the visitor: signed in, the enquiry is linked to their account
+  // so it shows on their account page; signed out, it is sent anonymously.
+  const supabase = await createServerSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+
   // No .select() after insert: visitors may send enquiries but not read them back,
   // so asking for the new row would be refused by the security rules.
-  const { error } = await createPublicClient().from("enquiries").insert({
+  const { error } = await supabase.from("enquiries").insert({
     listing_id: listingId,
+    user_id: userData.user?.id ?? null,
     name,
     email,
     phone: phone || null,

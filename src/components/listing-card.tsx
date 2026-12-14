@@ -27,7 +27,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
         </div>
       </Link>
       <div className="absolute top-3 right-3">
-        <SaveButton title={listing.title} />
+        <SaveButton listingId={listing.id} title={listing.title} />
       </div>
     </article>
   );

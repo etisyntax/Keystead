@@ -45,4 +45,4 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Status
 
-In development. Done so far: homepage, listings page with city and area filters and pagination (40 sample homes across Lagos, Abuja, Port Harcourt, Ibadan and Enugu), and a details page for each home with an enquiry form. Listings and enquiries now come from Supabase. Next: sign in and accounts.
+In development. Done so far: homepage, listings page with city and area filters and pagination (40 sample homes across Lagos, Abuja, Port Harcourt, Ibadan and Enugu), and a details page for each home with an enquiry form. Listings and enquiries come from Supabase. Accounts: sign up, sign in, saved homes and enquiry history. Next: the agent dashboard.

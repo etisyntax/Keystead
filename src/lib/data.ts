@@ -20,7 +20,7 @@ import { createPublicClient, isSupabaseConfigured } from "./supabase/public-clie
 
 const PAGE_SIZE = sample.PAGE_SIZE;
 
-type ListingRow = {
+export type ListingRow = {
   id: string;
   title: string;
   city: Listing["city"];
@@ -37,10 +37,10 @@ type ListingRow = {
   agent_id: string;
 };
 
-const LISTING_COLUMNS =
+export const LISTING_COLUMNS =
   "id, title, city, area, street, mode, status, type, bedrooms, bathrooms, size_sqm, price, features, agent_id";
 
-const toListing = (row: ListingRow): Listing => ({
+export const toListing = (row: ListingRow): Listing => ({
   id: row.id,
   title: row.title,
   city: row.city,
