@@ -9,8 +9,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
-  const nextParam = searchParams.get("next") ?? "/account";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/account";
+  const nextParam = searchParams.get("next") ?? "";
+  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "";
 
   const supabase = await createServerSupabase();
   const code = searchParams.get("code");
@@ -26,5 +26,12 @@ export async function GET(request: NextRequest) {
   if (error) {
     return NextResponse.redirect(`${origin}/sign-in?error=link`);
   }
-  return NextResponse.redirect(`${origin}${next}`);
+
+  // Admins and agents land on their own pages unless a page was asked for.
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).maybeSingle()
+    : { data: null };
+  const home = profile?.role === "admin" ? "/admin" : profile?.role === "agent" ? "/dashboard" : "/account";
+  return NextResponse.redirect(`${origin}${next || home}`);
 }

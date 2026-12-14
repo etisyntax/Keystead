@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const tabs = [
-  { href: "/admin", label: "Agent applications" },
+  { href: "/admin", label: "Agents" },
   { href: "/admin/listings", label: "Listing reviews" },
 ];
 

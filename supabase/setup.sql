@@ -567,3 +567,152 @@ create policy "Agents delete listing photos" on storage.objects
       or public.is_admin()
     )
   );
+
+-- 12. AGENT INVITES: agents join by invitation only.
+-- The admin adds an email; whoever signs up with that email becomes an agent.
+-- Safe to run more than once.
+create table if not exists public.agent_invites (
+  email text primary key check (email = lower(email) and email like '%_@_%._%'),
+  full_name text not null check (char_length(full_name) between 2 and 120),
+  agency text not null check (char_length(agency) between 2 and 120),
+  phone text check (phone is null or char_length(phone) between 7 and 20),
+  invited_at timestamptz not null default now(),
+  joined_at timestamptz,
+  agent_id text references public.agents (id) on delete set null
+);
+
+alter table public.agent_invites enable row level security;
+
+drop policy if exists "Admins read invites" on public.agent_invites;
+create policy "Admins read invites" on public.agent_invites
+  for select to authenticated using (public.is_admin());
+
+-- Turns an invite into an agent account. Only called from inside the database.
+create or replace function public.claim_agent_invite(p_user uuid, p_email text)
+returns boolean
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+  inv public.agent_invites;
+  agent text;
+begin
+  select * into inv from public.agent_invites
+  where email = lower(trim(p_email)) and joined_at is null
+  for update;
+  if inv.email is null then
+    return false;
+  end if;
+
+  select id into agent from public.agents where user_id = p_user;
+  if agent is null then
+    agent := trim(both '-' from regexp_replace(lower(inv.full_name), '[^a-z0-9]+', '-', 'g'))
+      || '-' || substr(replace(p_user::text, '-', ''), 1, 6);
+    insert into public.agents (id, user_id, name, agency, phone, verified)
+    values (agent, p_user, inv.full_name, inv.agency, inv.phone, true)
+    on conflict (id) do update
+      set user_id = excluded.user_id, name = excluded.name, agency = excluded.agency,
+          phone = excluded.phone, verified = true;
+  else
+    update public.agents
+    set name = inv.full_name, agency = inv.agency, phone = coalesce(inv.phone, phone), verified = true
+    where id = agent;
+  end if;
+
+  update public.profiles set role = 'agent' where id = p_user and role = 'user';
+  update public.agent_invites set joined_at = now(), agent_id = agent where email = inv.email;
+  return true;
+end;
+$$;
+
+revoke execute on function public.claim_agent_invite(uuid, text) from public, anon, authenticated;
+
+-- Sign up now also checks for an invite.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (new.id, new.raw_user_meta_data ->> 'full_name')
+  on conflict (id) do nothing;
+  perform public.claim_agent_invite(new.id, new.email);
+  return new;
+end;
+$$;
+
+-- Admin invites an agent. If that email already has an account, they become an agent at once.
+-- Returns 'invited', 'joined' (account existed, now an agent) or 'already' (already an agent).
+create or replace function public.invite_agent(p_email text, p_full_name text, p_agency text, p_phone text default null)
+returns text
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+  clean_email text := lower(trim(p_email));
+  existing_user uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can invite agents';
+  end if;
+
+  insert into public.agent_invites (email, full_name, agency, phone)
+  values (clean_email, trim(p_full_name), trim(p_agency), nullif(trim(coalesce(p_phone, '')), ''))
+  on conflict (email) do update
+    set full_name = excluded.full_name, agency = excluded.agency, phone = excluded.phone, invited_at = now()
+    where public.agent_invites.joined_at is null;
+
+  if exists (select 1 from public.agent_invites where email = clean_email and joined_at is not null) then
+    return 'already';
+  end if;
+
+  select id into existing_user from auth.users where lower(email) = clean_email;
+  if existing_user is not null and public.claim_agent_invite(existing_user, clean_email) then
+    return 'joined';
+  end if;
+  return 'invited';
+end;
+$$;
+
+-- Admin cancels an invite that hasn't been used yet.
+create or replace function public.cancel_agent_invite(p_email text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can cancel invites';
+  end if;
+  delete from public.agent_invites where email = lower(trim(p_email)) and joined_at is null;
+end;
+$$;
+
+-- Admin removes an agent: back to a buyer account, listings taken off the site
+-- (kept as drafts, so nothing is lost if they are invited back).
+create or replace function public.remove_agent(p_agent_id text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+  account uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can remove agents';
+  end if;
+
+  select user_id into account from public.agents where id = p_agent_id;
+  update public.listings set published = false, review_status = 'draft' where agent_id = p_agent_id;
+  update public.agents set user_id = null, verified = false where id = p_agent_id;
+  if account is not null then
+    update public.profiles set role = 'user' where id = account and role = 'agent';
+  end if;
+  delete from public.agent_invites where agent_id = p_agent_id;
+end;
+$$;
+
+grant select on public.agent_invites to authenticated;
+grant execute on function public.invite_agent(text, text, text, text), public.cancel_agent_invite(text),
+  public.remove_agent(text) to authenticated;

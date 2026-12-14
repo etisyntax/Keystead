@@ -9,10 +9,18 @@ export type AuthState = { error?: string; notice?: string; email?: string } | un
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/* Only follow redirects back into Keystead, never to another site. */
+/* Only follow redirects back into Keystead, never to another site. Empty when none was asked for. */
 function safeNext(value: FormDataEntryValue | null) {
   const next = typeof value === "string" ? value : "";
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/account";
+  return next.startsWith("/") && !next.startsWith("//") ? next : "";
+}
+
+/* Where each kind of person lands after signing in: admins and agents go to their own pages. */
+async function landingFor(supabase: Awaited<ReturnType<typeof createServerSupabase>>, userId: string, next: string) {
+  const { data } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (data?.role === "admin") return next.startsWith("/admin") ? next : "/admin";
+  if (data?.role === "agent") return next.startsWith("/dashboard") ? next : "/dashboard";
+  return next || "/account";
 }
 
 /* Supabase's error messages, reworded for people. */
@@ -34,10 +42,10 @@ export async function signIn(_state: AuthState, formData: FormData): Promise<Aut
   if (!EMAIL.test(email) || !password) return { error: "Enter your email and password.", email };
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: friendly(error.message), email };
 
-  redirect(safeNext(formData.get("next")));
+  redirect(await landingFor(supabase, data.user.id, safeNext(formData.get("next"))));
 }
 
 export async function signUp(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -59,7 +67,7 @@ export async function signUp(_state: AuthState, formData: FormData): Promise<Aut
     password,
     options: {
       data: { full_name: fullName }, // copied into profiles by the database trigger
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      emailRedirectTo: `${origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
     },
   });
   if (error) return { error: friendly(error.message), email };
@@ -69,7 +77,8 @@ export async function signUp(_state: AuthState, formData: FormData): Promise<Aut
     return { notice: `We sent a confirmation link to ${email}. Open it to finish creating your account.`, email };
   }
 
-  redirect(next);
+  // Invited agents become agents the moment they sign up, so this sends them to their dashboard.
+  redirect(await landingFor(supabase, data.session.user.id, next));
 }
 
 export async function signOut() {

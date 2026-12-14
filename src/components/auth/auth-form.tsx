@@ -16,7 +16,7 @@ const labelClass = "flex flex-col gap-1.5 text-xs font-semibold text-body";
 */
 export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/account";
+  const next = searchParams.get("next") ?? "";
   const linkError = searchParams.get("error") === "link";
   const [state, action, pending] = useActionState<AuthState, FormData>(mode === "sign-in" ? signIn : signUp, undefined);
   const [showPassword, setShowPassword] = useState(false);
@@ -108,7 +108,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       <p className="text-center text-sm text-body">
         {isSignUp ? "Already have an account? " : "New to Keystead? "}
         <Link
-          href={`${isSignUp ? "/sign-in" : "/sign-up"}?next=${encodeURIComponent(next)}`}
+          href={`${isSignUp ? "/sign-in" : "/sign-up"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}
           className="border-b border-ink-soft font-semibold text-ink"
         >
           {isSignUp ? "Sign in" : "Create an account"}

@@ -24,7 +24,7 @@ export type NavItem = { label: string; href: string };
 /*
   Each kind of person gets their own menu, built for what they do.
   The header and the mobile menu both read from here.
-  Agent and admin menus point at their dashboards (built next).
+  Agents are added by the admin, so guests are not offered "List a property".
 */
 export const navByRole: Record<Role, { links: NavItem[]; secondary?: NavItem; primary: NavItem }> = {
   guest: {
@@ -34,7 +34,7 @@ export const navByRole: Record<Role, { links: NavItem[]; secondary?: NavItem; pr
       { label: "New developments", href: "/properties?status=off-plan" },
     ],
     secondary: { label: "Sign in", href: "/sign-in" },
-    primary: { label: "List a property", href: "/become-an-agent" },
+    primary: { label: "Create account", href: "/sign-up" },
   },
   user: {
     links: [
@@ -58,7 +58,7 @@ export const navByRole: Record<Role, { links: NavItem[]; secondary?: NavItem; pr
   },
   admin: {
     links: [
-      { label: "Agent applications", href: "/admin" },
+      { label: "Agents", href: "/admin" },
       { label: "Listing reviews", href: "/admin/listings" },
       { label: "Browse site", href: "/properties" },
     ],
