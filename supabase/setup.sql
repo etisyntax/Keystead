@@ -210,6 +210,18 @@ create policy "Agent can update enquiry status" on public.enquiries
     )
   );
 
+-- 7b. TABLE ACCESS for the website's API roles.
+-- Newer Supabase projects no longer open new tables to the API automatically.
+-- These grants let the API reach the tables; the RLS rules above still
+-- decide exactly which rows each person can see or change.
+grant usage on schema public to anon, authenticated;
+grant select on public.agents, public.listings, public.listing_images to anon, authenticated;
+grant insert on public.enquiries to anon, authenticated;
+grant select, update on public.enquiries to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, delete on public.saved_listings to authenticated;
+grant execute on function public.is_admin(), public.my_role() to anon, authenticated;
+
 -- 8. SAMPLE DATA: 5 agents and 40 homes, the same ones the site shows now.
 insert into public.agents (id, name, agency) values
   ('amara-okafor', 'Amara Okafor', 'Northgate Realty'),
