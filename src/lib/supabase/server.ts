@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 /*
   Supabase client that acts as the signed-in visitor.
@@ -30,9 +31,22 @@ export async function createServerSupabase() {
   );
 }
 
-/* The signed-in user, verified with Supabase Auth, or null. */
-export async function getCurrentUser() {
+/*
+  The signed-in user, verified with Supabase Auth, or null.
+  React's cache() means the account layout and page share one lookup
+  per request instead of asking Supabase twice.
+*/
+export const getCurrentUser = cache(async () => {
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.getUser();
   return data.user;
-}
+});
+
+/* The signed-in user's profile row (name and role), once per request. */
+export const getCurrentProfile = cache(async () => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.from("profiles").select("full_name, role").eq("id", user.id).maybeSingle();
+  return { user, fullName: (data?.full_name as string | null) ?? "", role: (data?.role as string | null) ?? "user" };
+});

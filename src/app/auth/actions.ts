@@ -91,6 +91,6 @@ export async function updateProfile(_state: ProfileState, formData: FormData): P
   const { error } = await supabase.from("profiles").update({ full_name: fullName }).eq("id", userData.user.id);
   if (error) return { error: "Your name could not be saved. Please try again." };
 
-  revalidatePath("/account");
+  revalidatePath("/account", "layout"); // refreshes the greeting too
   return { saved: true };
 }
