@@ -5,7 +5,8 @@ import { ListingCard } from "@/components/listing-card";
 import { FilterBar } from "@/components/properties/filter-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { type Filters, cities, parseFilters, toSlug } from "@/lib/filters";
+import { SaveSearchButton } from "@/components/properties/save-search-button";
+import { type Filters, canonicalQuery, cities, describeFilters, parseFilters, toSlug } from "@/lib/filters";
 import { getListings } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -83,9 +84,12 @@ function Heading({ filters, total }: { filters: Filters; total: number }) {
           <p className="eyebrow text-champagne">{place}</p>
           <h1 className="font-serif text-[clamp(48px,6vw,88px)] leading-[0.95] font-medium">{title}</h1>
         </div>
-        <p aria-live="polite" className="text-night-text">
-          {total} {total === 1 ? "home" : "homes"} found
-        </p>
+        <div className="flex flex-col items-start gap-4 sm:items-end">
+          <p aria-live="polite" className="text-night-text">
+            {total} {total === 1 ? "home" : "homes"} found
+          </p>
+          <SaveSearchButton query={canonicalQuery(filters)} name={describeFilters(filters)} />
+        </div>
       </div>
     </div>
   );

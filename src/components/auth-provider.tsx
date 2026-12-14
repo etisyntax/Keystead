@@ -3,10 +3,13 @@
 import type { User } from "@supabase/supabase-js";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { Role } from "@/lib/sample-data";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 
 type AuthContextValue = {
   user: User | null;
+  /** guest when signed out; otherwise the role stored on their profile. */
+  role: Role;
   /** False until we know whether someone is signed in, so the header doesn't flicker. */
   ready: boolean;
   savedIds: Set<string>;
@@ -29,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
+  const [profileRole, setProfileRole] = useState<{ userId: string; role: Role } | null>(null);
   const [ready, setReady] = useState(!configured);
   // Saved ids are stored with the id of the person they belong to, so a
   // stale list never shows after signing out or switching accounts.
@@ -59,9 +63,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // Load this person's saved homes whenever who is signed in changes.
+  // Load this person's role and saved homes whenever who is signed in changes.
   useEffect(() => {
     if (!user) return;
+    getBrowserSupabase()
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => setProfileRole({ userId: user.id, role: ((data?.role as Role | undefined) ?? "user") }));
     getBrowserSupabase()
       .from("saved_listings")
       .select("listing_id")
@@ -113,8 +123,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, savedIds, setSavedIds, router, pathname],
   );
 
+  // Signed in but role not loaded yet: treat as a buyer, the safe default.
+  const role: Role = !user ? "guest" : profileRole?.userId === user.id ? profileRole.role : "user";
+
   return (
-    <AuthContext.Provider value={{ user, ready, savedIds, pendingIds, toggleSave }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, role, ready, savedIds, pendingIds, toggleSave }}>{children}</AuthContext.Provider>
   );
 }
 

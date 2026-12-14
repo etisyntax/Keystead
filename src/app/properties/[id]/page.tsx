@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/listing-card";
 import { PhotoSlot } from "@/components/photo-slot";
 import { EnquiryForm } from "@/components/properties/enquiry-form";
+import { ViewTracker } from "@/components/properties/view-tracker";
 import { SaveButton } from "@/components/save-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -60,6 +61,7 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
       </div>
 
       <main className="mx-auto max-w-[1360px] px-10 pt-8 pb-28 max-sm:px-5">
+        <ViewTracker listingId={listing.id} />
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted">
           <ol className="flex flex-wrap gap-2">
             <li>

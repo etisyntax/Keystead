@@ -100,3 +100,47 @@ export const toSlug = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
+
+/*
+  The same search always becomes the same text, whatever order the
+  filters were picked in. Saved searches use it to spot duplicates.
+*/
+export function canonicalQuery(filters: Filters) {
+  const query = new URLSearchParams();
+  if (filters.mode) query.set("mode", filters.mode);
+  if (filters.offPlan) query.set("status", "off-plan");
+  if (filters.city) query.set("city", filters.city);
+  if (filters.location) query.set("location", toSlug(filters.location));
+  if (filters.type) query.set("type", filters.type);
+  if (filters.beds) query.set("beds", String(filters.beds));
+  if (filters.price) query.set("price", filters.price);
+  return query.toString();
+}
+
+/* A readable name for a search: "Homes to rent · Lekki, Lagos · 3+ beds · ₦10m to ₦30m". */
+export function describeFilters(filters: Filters) {
+  const parts: string[] = [];
+  const typeLabel = propertyTypes.find((type) => type.value === filters.type)?.label;
+
+  if (filters.offPlan) parts.push("New developments");
+  else if (filters.mode === "rent") parts.push(typeLabel ? `${typeLabel}s to rent` : "Homes to rent");
+  else if (filters.mode === "buy") parts.push(typeLabel ? `${typeLabel}s for sale` : "Homes for sale");
+  else parts.push(typeLabel ? `${typeLabel}s` : "All homes");
+
+  const city = cities.find((name) => toSlug(name) === filters.city);
+  const area = filters.location
+    ? Object.values(areasByCity).flat().find((name) => toSlug(name) === toSlug(filters.location!)) ??
+      filters.location.replace(/-/g, " ")
+    : undefined;
+  const place = [area, city].filter(Boolean).join(", ");
+  if (place) parts.push(place);
+
+  if (filters.beds) parts.push(`${filters.beds}+ beds`);
+
+  if (filters.price) {
+    const band = [...priceBands.buy.options, ...priceBands.rent.options].find((option) => option.value === filters.price);
+    if (band) parts.push(band.label);
+  }
+
+  return parts.join(" · ");
+}

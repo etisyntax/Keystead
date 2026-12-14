@@ -14,7 +14,7 @@ export default function AccountLayout({ children }: LayoutProps<"/account">) {
   return (
     <>
       <div className="bg-ink pb-2">
-        <SiteHeader current="Account" />
+        <SiteHeader current="My account" />
       </div>
       <Suspense fallback={<div className="h-[230px] bg-ink" aria-hidden="true" />}>
         <AccountHero />

@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
-import { mainNav } from "@/lib/sample-data";
+import { navByRole } from "@/lib/sample-data";
 
-/*
-  Glass menu bar that sits on top of the hero photo.
-  Desktop: logo left, links centred, actions right.
-  Below 1180px the links fold into a menu button on the far right.
-*/
 type SiteHeaderProps = {
-  /** Label of the nav item for the current page, e.g. "Home". */
+  /** Label of the nav item for the current page, e.g. "Buy" or "My account". */
   current?: string;
 };
 
+/*
+  Glass menu bar that sits on top of the hero photo.
+  Each kind of person sees their own menu (see navByRole):
+  visitors, buyers, agents and admins.
+  Below 1180px the links fold into a menu button on the far right.
+*/
 export function SiteHeader({ current }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { user, ready } = useAuth();
-  // Signed in: "Account". Signed out: "Sign in". Hidden until we know, so it never flickers.
-  const accountLink = user ? { href: "/account", label: "Account" } : { href: "/sign-in", label: "Sign in" };
+  const { role, ready } = useAuth();
+  const nav = navByRole[role];
 
   // Close the mobile menu with the Escape key.
   useEffect(() => {
@@ -30,6 +30,10 @@ export function SiteHeader({ current }: SiteHeaderProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  // Hidden until we know who is signed in, so the wrong menu never flashes.
+  const fade = `transition-opacity ${ready ? "opacity-100" : "opacity-0"}`;
+  const isCurrent = (label: string) => (label === current ? "page" : undefined);
 
   return (
     <header className="relative z-20 px-5 pt-5 text-white">
@@ -42,12 +46,12 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           Keystead
         </Link>
 
-        <nav aria-label="Main" className="hidden gap-9 text-sm font-medium min-[1180px]:flex">
-          {mainNav.map((item) => (
+        <nav aria-label="Main" className={`hidden gap-9 text-sm font-medium min-[1180px]:flex ${fade}`}>
+          {nav.links.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              aria-current={item.label === current ? "page" : undefined}
+              aria-current={isCurrent(item.label)}
               className={
                 item.label === current
                   ? "border-b-[1.5px] border-champagne-light py-2"
@@ -59,19 +63,22 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           ))}
         </nav>
 
-        <div className="col-start-3 flex items-center gap-1.5 justify-self-end text-sm font-semibold">
+        <div className={`col-start-3 flex items-center gap-1.5 justify-self-end text-sm font-semibold ${fade}`}>
+          {nav.secondary && (
+            <Link
+              href={nav.secondary.href}
+              aria-current={isCurrent(nav.secondary.label)}
+              className="hidden px-4 py-3.5 hover:text-champagne-light min-[560px]:block"
+            >
+              {nav.secondary.label}
+            </Link>
+          )}
           <Link
-            href={accountLink.href}
-            aria-current={current === accountLink.label ? "page" : undefined}
-            className={`hidden px-4 py-3.5 transition-opacity hover:text-champagne-light min-[560px]:block ${ready ? "opacity-100" : "opacity-0"}`}
-          >
-            {accountLink.label}
-          </Link>
-          <Link
-            href="/agents/apply"
+            href={nav.primary.href}
+            aria-current={isCurrent(nav.primary.label)}
             className="hidden rounded-[14px] bg-champagne px-5 py-3.5 text-ink transition-colors hover:bg-champagne-light min-[560px]:block"
           >
-            List a property
+            {nav.primary.label}
           </Link>
           <button
             type="button"
@@ -94,27 +101,35 @@ export function SiteHeader({ current }: SiteHeaderProps) {
           aria-label="Mobile"
           className="absolute top-[100px] right-5 left-5 flex flex-col rounded-[20px] border border-white/20 bg-ink/75 p-2.5 backdrop-blur-[22px] min-[1180px]:hidden"
         >
-          {mainNav.map((item, index) => (
+          {[{ label: "Home", href: "/" }, ...nav.links].map((item, index) => (
             <Link
               key={item.label}
               href={item.href}
               onClick={() => setMenuOpen(false)}
-              aria-current={item.label === current ? "page" : undefined}
-              className={`px-4 py-3.5 font-serif text-[28px] font-medium ${index > 0 ? "border-t border-white/10" : ""} ${item.label === current ? "text-champagne-light" : ""}`}
+              aria-current={isCurrent(item.label)}
+              className={`px-4 py-3.5 font-serif text-[28px] font-medium ${index > 0 ? "border-t border-white/10" : ""} ${
+                item.label === current ? "text-champagne-light" : ""
+              }`}
             >
               {item.label}
             </Link>
           ))}
           <div className="flex flex-wrap gap-2 px-1.5 pt-3 pb-1.5">
+            {nav.secondary && (
+              <Link
+                href={nav.secondary.href}
+                onClick={() => setMenuOpen(false)}
+                className="flex-1 basis-[140px] rounded-[14px] border border-white/35 p-4 text-center text-sm font-semibold"
+              >
+                {nav.secondary.label}
+              </Link>
+            )}
             <Link
-              href={accountLink.href}
+              href={nav.primary.href}
               onClick={() => setMenuOpen(false)}
-              className="flex-1 basis-[140px] rounded-[14px] border border-white/35 p-4 text-center text-sm font-semibold"
+              className="flex-1 basis-[140px] rounded-[14px] bg-champagne p-4 text-center text-sm font-semibold text-ink"
             >
-              {accountLink.label}
-            </Link>
-            <Link href="/agents/apply" className="flex-1 basis-[140px] rounded-[14px] bg-champagne p-4 text-center text-sm font-semibold text-ink">
-              List a property
+              {nav.primary.label}
             </Link>
           </div>
         </nav>

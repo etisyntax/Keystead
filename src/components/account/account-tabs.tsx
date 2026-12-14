@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const tabs = [
-  { href: "/account", label: "Saved homes" },
+  { href: "/account", label: "Overview" },
+  { href: "/account/saved", label: "Saved homes" },
   { href: "/account/enquiries", label: "Enquiries" },
-  { href: "/account/profile", label: "Profile" },
+  { href: "/account/searches", label: "Saved searches" },
+  { href: "/account/recent", label: "Recently viewed" },
+  { href: "/account/settings", label: "Settings" },
 ];
 
-/* Underlined tabs under the account header. Scrolls sideways on small phones. */
+/* Underlined tabs under the account header. Each tab is its own page; scrolls sideways on phones. */
 export function AccountTabs() {
   const pathname = usePathname();
 

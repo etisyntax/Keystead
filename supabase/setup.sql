@@ -275,3 +275,35 @@ values
   ('gra-enugu-apartment', 'Two bedroom apartment in GRA Enugu', 'Enugu', 'GRA', 'Ogui Road', 'rent', 'For rent', 'apartment', 2, 2, 110, 2200000, array['Prepaid meter', 'Parking', 'Estate security'], 'chidi-eze', now() - interval '38 hours'),
   ('trans-ekulu-terrace', 'Four bedroom terrace in Trans Ekulu', 'Enugu', 'Trans Ekulu', 'Trans Ekulu Estate', 'buy', 'For sale', 'terrace', 4, 4, 240, 75000000, array['Gated estate', 'Fitted kitchen', 'Borehole'], 'ifeoma-nwosu', now() - interval '39 hours')
 on conflict (id) do nothing;
+
+-- 9. SAVED SEARCHES: "3+ bed homes to rent in Lekki", remembered per person.
+-- last_seen_at lets the account page count homes added since their last look.
+create table if not exists public.saved_searches (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 160),
+  query text not null check (char_length(query) <= 500),
+  last_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (user_id, query)
+);
+
+alter table public.saved_searches enable row level security;
+
+drop policy if exists "Read own searches" on public.saved_searches;
+create policy "Read own searches" on public.saved_searches
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "Save own searches" on public.saved_searches;
+create policy "Save own searches" on public.saved_searches
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Update own searches" on public.saved_searches;
+create policy "Update own searches" on public.saved_searches
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Delete own searches" on public.saved_searches;
+create policy "Delete own searches" on public.saved_searches
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+grant select, insert, update, delete on public.saved_searches to authenticated;

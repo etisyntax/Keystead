@@ -94,3 +94,24 @@ export async function updateProfile(_state: ProfileState, formData: FormData): P
   revalidatePath("/account", "layout"); // refreshes the greeting too
   return { saved: true };
 }
+
+export type PasswordState = { error?: string; saved?: boolean } | undefined;
+
+export async function changePassword(_state: PasswordState, formData: FormData): Promise<PasswordState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+
+  const supabase = await createServerSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) redirect("/sign-in?next=/account/settings");
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    const text = error.message.toLowerCase();
+    if (text.includes("different from the old")) return { error: "Choose a password different from your current one." };
+    return { error: friendly(error.message) };
+  }
+  return { saved: true };
+}

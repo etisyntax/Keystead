@@ -3,10 +3,8 @@ import Link from "next/link";
 const footerLinks = [
   ["Buy", "/properties?mode=buy"],
   ["Rent", "/properties?mode=rent"],
-  ["Agents", "/agents"],
-  ["About", "/about"],
-  ["Contact", "/contact"],
-  ["Privacy", "/privacy"],
+  ["New developments", "/properties?status=off-plan"],
+  ["Sign in", "/sign-in"],
 ] as const;
 
 /* Slim dark footer shared by every page. */

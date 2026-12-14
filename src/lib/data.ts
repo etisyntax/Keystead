@@ -3,6 +3,9 @@ import { cacheLife, cacheTag } from "next/cache";
 import { type Filters, cities, toSlug } from "./filters";
 import * as sample from "./listings";
 import type { Agent, Listing } from "./listings";
+import { LISTING_COLUMNS, type ListingRow, toListing } from "./listing-row";
+
+export { LISTING_COLUMNS, type ListingRow, toListing };
 import { createPublicClient, isSupabaseConfigured } from "./supabase/public-client";
 
 /*
@@ -20,45 +23,59 @@ import { createPublicClient, isSupabaseConfigured } from "./supabase/public-clie
 
 const PAGE_SIZE = sample.PAGE_SIZE;
 
-export type ListingRow = {
-  id: string;
-  title: string;
-  city: Listing["city"];
-  area: string;
-  street: string;
-  mode: Listing["mode"];
-  status: Listing["status"];
-  type: Listing["type"];
-  bedrooms: number;
-  bathrooms: number;
-  size_sqm: number;
-  price: number;
-  features: string[];
-  agent_id: string;
-};
-
-export const LISTING_COLUMNS =
-  "id, title, city, area, street, mode, status, type, bedrooms, bathrooms, size_sqm, price, features, agent_id";
-
-export const toListing = (row: ListingRow): Listing => ({
-  id: row.id,
-  title: row.title,
-  city: row.city,
-  area: row.area,
-  street: row.street,
-  mode: row.mode,
-  status: row.status,
-  type: row.type,
-  bedrooms: row.bedrooms,
-  bathrooms: row.bathrooms,
-  size: row.size_sqm,
-  price: Number(row.price),
-  features: row.features ?? [],
-  agentId: row.agent_id,
-});
-
 function fail(action: string, error: { message: string }): never {
   throw new Error(`Supabase: could not ${action}. ${error.message}`);
+}
+
+/* Minimal shape of a Supabase filter builder, so applyFilters works on any listings query. */
+type FilterBuilder = {
+  eq(column: string, value: unknown): FilterBuilder;
+  gte(column: string, value: unknown): FilterBuilder;
+  lte(column: string, value: unknown): FilterBuilder;
+  or(filters: string): FilterBuilder;
+};
+
+/*
+  Adds the search filters to a listings query. Shared by the listings
+  page and saved searches, so "matches" always means the same thing.
+*/
+export function applyFilters<T>(builder: T, filters: Filters): T {
+  let query = builder as unknown as FilterBuilder;
+  const cityName = filters.city ? cities.find((name) => toSlug(name) === filters.city) : undefined;
+
+  if (filters.mode) query = query.eq("mode", filters.mode);
+  if (filters.offPlan) query = query.eq("status", "Off plan");
+  if (cityName) query = query.eq("city", cityName);
+  if (filters.type) query = query.eq("type", filters.type);
+  if (filters.beds) query = query.gte("bedrooms", filters.beds);
+
+  if (filters.location) {
+    // Slugs only (letters, numbers, dashes), so nothing can break the filter syntax.
+    // "wuse-2" becomes *wuse*2*, which matches "Wuse 2".
+    const pattern = `*${toSlug(filters.location).replace(/-/g, "*")}*`;
+    if (pattern !== "**") query = query.or(`area.ilike.${pattern},street.ilike.${pattern},city.ilike.${pattern}`);
+  }
+
+  if (filters.price) {
+    const [min, max] = filters.price.split("-").map((part) => (part ? Number(part) : undefined));
+    if (min !== undefined && Number.isFinite(min)) query = query.gte("price", min);
+    if (max !== undefined && Number.isFinite(max)) query = query.lte("price", max);
+  }
+
+  return query as unknown as T;
+}
+
+/*
+  For saved searches: how many published homes match, and how many of
+  those were listed after "since" (the last time the person looked).
+*/
+export async function countMatches(filters: Filters, since: string) {
+  const client = createPublicClient();
+  const base = () =>
+    applyFilters(client.from("listings").select("id", { count: "exact", head: true }).eq("published", true), filters);
+
+  const [all, fresh] = await Promise.all([base(), base().gt("created_at", since)]);
+  return { total: all.count ?? 0, fresh: fresh.count ?? 0 };
 }
 
 export type ListingsPage = { items: Listing[]; total: number; page: number; pageCount: number };
@@ -75,29 +92,10 @@ export async function getListings(filters: Filters): Promise<ListingsPage> {
   if (filters.city && !cityName) return { items: [], total: 0, page: 1, pageCount: 1 };
 
   const run = (page: number) => {
-    let query = createPublicClient()
-      .from("listings")
-      .select(LISTING_COLUMNS, { count: "exact" })
-      .eq("published", true);
-
-    if (filters.mode) query = query.eq("mode", filters.mode);
-    if (filters.offPlan) query = query.eq("status", "Off plan");
-    if (cityName) query = query.eq("city", cityName);
-    if (filters.type) query = query.eq("type", filters.type);
-    if (filters.beds) query = query.gte("bedrooms", filters.beds);
-
-    if (filters.location) {
-      // Slugs only (letters, numbers, dashes), so nothing can break the filter syntax.
-      // "wuse-2" becomes *wuse*2*, which matches "Wuse 2".
-      const pattern = `*${toSlug(filters.location).replace(/-/g, "*")}*`;
-      if (pattern !== "**") query = query.or(`area.ilike.${pattern},street.ilike.${pattern},city.ilike.${pattern}`);
-    }
-
-    if (filters.price) {
-      const [min, max] = filters.price.split("-").map((part) => (part ? Number(part) : undefined));
-      if (min !== undefined && Number.isFinite(min)) query = query.gte("price", min);
-      if (max !== undefined && Number.isFinite(max)) query = query.lte("price", max);
-    }
+    let query = applyFilters(
+      createPublicClient().from("listings").select(LISTING_COLUMNS, { count: "exact" }).eq("published", true),
+      filters,
+    );
 
     if (filters.sort === "price-asc") query = query.order("price", { ascending: true });
     else if (filters.sort === "price-desc") query = query.order("price", { ascending: false });
