@@ -69,7 +69,7 @@ export async function getListings(filters: Filters): Promise<ListingsPage> {
   cacheLife("minutes");
   cacheTag("listings");
 
-  if (!isSupabaseConfigured) return sample.queryListings(filters);
+  if (!isSupabaseConfigured()) return sample.queryListings(filters);
 
   const cityName = filters.city ? cities.find((name) => toSlug(name) === filters.city) : undefined;
   if (filters.city && !cityName) return { items: [], total: 0, page: 1, pageCount: 1 };
@@ -128,7 +128,7 @@ export async function getListing(id: string): Promise<{ listing: Listing; agent:
   cacheLife("minutes");
   cacheTag("listings", `listing-${id}`);
 
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseConfigured()) {
     const listing = sample.getListing(id);
     return listing ? { listing, agent: sample.getAgent(listing.agentId) } : null;
   }
@@ -152,7 +152,7 @@ export async function getListingsByIds(ids: string[]): Promise<Listing[]> {
   cacheLife("minutes");
   cacheTag("listings");
 
-  if (!isSupabaseConfigured) return ids.map((id) => sample.getListing(id)).filter((item) => item !== undefined);
+  if (!isSupabaseConfigured()) return ids.map((id) => sample.getListing(id)).filter((item) => item !== undefined);
 
   const { data, error } = await createPublicClient()
     .from("listings")
@@ -171,7 +171,7 @@ export async function getSimilarListings(listing: Listing, count = 3): Promise<L
   cacheLife("minutes");
   cacheTag("listings");
 
-  if (!isSupabaseConfigured) return sample.similarListings(listing, count);
+  if (!isSupabaseConfigured()) return sample.similarListings(listing, count);
 
   const { data, error } = await createPublicClient()
     .from("listings")
@@ -195,7 +195,7 @@ export async function getAllListingIds(): Promise<string[]> {
   cacheLife("hours");
   cacheTag("listings");
 
-  if (!isSupabaseConfigured) return sample.listings.map((listing) => listing.id);
+  if (!isSupabaseConfigured()) return sample.listings.map((listing) => listing.id);
 
   const { data, error } = await createPublicClient().from("listings").select("id").eq("published", true);
   if (error) fail("load listing ids", error);
@@ -207,7 +207,7 @@ export async function getListingCount(): Promise<number> {
   cacheLife("minutes");
   cacheTag("listings");
 
-  if (!isSupabaseConfigured) return sample.listings.length;
+  if (!isSupabaseConfigured()) return sample.listings.length;
 
   const { count, error } = await createPublicClient()
     .from("listings")

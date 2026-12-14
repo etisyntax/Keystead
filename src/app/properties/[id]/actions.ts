@@ -29,7 +29,7 @@ export async function sendEnquiry(listingId: string, formData: FormData): Promis
     return { ok: false, error: "Please write a message between 5 and 2,000 characters." };
   }
 
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseConfigured()) {
     return { ok: false, error: "Enquiries are offline right now. Please try again later." };
   }
 
