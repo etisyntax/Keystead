@@ -24,7 +24,7 @@ export function Hero() {
 
         <SiteHeader />
 
-        <div className="relative flex flex-1 flex-wrap items-end justify-between gap-8 px-7 pt-[72px] pb-7">
+        <div className="relative flex flex-1 flex-wrap items-end justify-between gap-8 px-7 pt-11 pb-7">
           <div className="flex max-w-[760px] flex-[1_1_420px] flex-col gap-5 pb-3">
             <h1 className="font-serif text-[clamp(52px,6.6vw,104px)] leading-[0.95] font-medium">
               A finer way to find <em className="text-champagne-light">home.</em>
