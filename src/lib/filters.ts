@@ -6,18 +6,18 @@
 
 export type Mode = "buy" | "rent";
 
-export const areas = [
-  "Maitama",
-  "Asokoro",
-  "Guzape",
-  "Wuse 2",
-  "Wuye",
-  "Jabi",
-  "Katampe Extension",
-  "Life Camp",
-  "Gwarinpa",
-  "Lokogoma",
-] as const;
+export const cities = ["Abuja", "Lagos", "Port Harcourt", "Ibadan", "Enugu"] as const;
+
+export type City = (typeof cities)[number];
+
+// Areas per city, in the order they appear in the filter.
+export const areasByCity: Record<City, string[]> = {
+  Abuja: ["Maitama", "Asokoro", "Guzape", "Wuse 2", "Wuye", "Jabi", "Katampe Extension", "Life Camp", "Gwarinpa", "Lokogoma"],
+  Lagos: ["Banana Island", "Ikoyi", "Victoria Island", "Eko Atlantic", "Lekki", "Ajah", "Ikeja GRA", "Magodo", "Yaba"],
+  "Port Harcourt": ["Old GRA", "New GRA", "Trans Amadi", "Rumuibekwe", "Eliozu"],
+  Ibadan: ["Bodija", "Jericho", "Akobo"],
+  Enugu: ["Independence Layout", "GRA", "Trans Ekulu"],
+};
 
 export const propertyTypes = [
   { value: "detached-duplex", label: "Detached duplex" },
@@ -61,6 +61,7 @@ export const sortOptions = [
 
 export type Filters = {
   mode?: Mode;
+  city?: string;
   location?: string;
   type?: string;
   beds?: number;
@@ -83,6 +84,7 @@ export function parseFilters(params: RawParams): Filters {
 
   return {
     mode: mode === "buy" || mode === "rent" ? mode : undefined,
+    city: first(params.city)?.toLowerCase(),
     location: first(params.location)?.toLowerCase(),
     type: first(params.type),
     beds: Number.isInteger(beds) && beds > 0 ? beds : undefined,

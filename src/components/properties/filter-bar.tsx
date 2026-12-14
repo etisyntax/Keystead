@@ -4,7 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { useState } from "react";
 import { PendingSubmit } from "@/components/pending-submit";
-import { type Filters, areas, bedroomOptions, priceBands, propertyTypes, sortOptions, toSlug } from "@/lib/filters";
+import { type Filters, areasByCity, bedroomOptions, cities, priceBands, propertyTypes, sortOptions, toSlug } from "@/lib/filters";
 
 const selectClass =
   "h-12 w-full rounded-xl border border-line bg-white px-3.5 text-[15px] font-medium tracking-normal normal-case text-ink-soft disabled:cursor-not-allowed disabled:bg-ivory disabled:text-muted";
@@ -17,6 +17,8 @@ const labelClass = "flex flex-col gap-1.5 text-[11px] font-semibold tracking-[0.
 */
 export function FilterBar({ filters }: { filters: Filters }) {
   const [mode, setMode] = useState<string>(filters.mode ?? "");
+  const [city, setCity] = useState<string>(filters.city ?? "");
+  const cityName = cities.find((name) => toSlug(name) === city);
   const bands = mode === "buy" || mode === "rent" ? priceBands[mode] : null;
 
   return (
@@ -58,14 +60,42 @@ export function FilterBar({ filters }: { filters: Filters }) {
       </fieldset>
 
       <label className={labelClass}>
-        Area
-        <select name="location" defaultValue={filters.location ?? ""} className={selectClass}>
-          <option value="">All areas</option>
-          {areas.map((area) => (
-            <option key={area} value={toSlug(area)}>
-              {area}
+        City
+        <select name="city" value={city} onChange={(event) => setCity(event.target.value)} className={selectClass}>
+          <option value="">All cities</option>
+          {cities.map((name) => (
+            <option key={name} value={toSlug(name)}>
+              {name}
             </option>
           ))}
+        </select>
+      </label>
+
+      <label className={labelClass}>
+        Area
+        {/* key resets the area when the city changes, so a Lagos area never sticks to Abuja */}
+        <select
+          key={city}
+          name="location"
+          defaultValue={city === (filters.city ?? "") ? (filters.location ?? "") : ""}
+          className={selectClass}
+        >
+          <option value="">All areas</option>
+          {cityName
+            ? areasByCity[cityName].map((area) => (
+                <option key={area} value={toSlug(area)}>
+                  {area}
+                </option>
+              ))
+            : cities.map((name) => (
+                <optgroup key={name} label={name}>
+                  {areasByCity[name].map((area) => (
+                    <option key={area} value={toSlug(area)}>
+                      {area}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
         </select>
       </label>
 

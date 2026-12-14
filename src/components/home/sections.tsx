@@ -102,14 +102,14 @@ export function Neighbourhoods() {
         <h2 className="font-serif text-[56px] leading-none font-medium max-sm:text-[44px]">Know the street before you visit.</h2>
       </div>
       <ol className="grid min-w-0 flex-[2_1_620px] grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-x-12">
-        {neighbourhoods.map((name, index) => (
-          <li key={name} className="border-t border-line [&:nth-last-child(-n+2)]:border-b">
+        {neighbourhoods.map(({ area, city }) => (
+          <li key={area} className="border-t border-line [&:nth-last-child(-n+2)]:border-b">
             <Link
-              href={`/properties?location=${toSlug(name)}`}
-              className="flex items-baseline justify-between py-5.5 hover:text-bronze"
+              href={`/properties?city=${toSlug(city)}&location=${toSlug(area)}`}
+              className="flex items-baseline justify-between gap-4 py-5.5 hover:text-bronze"
             >
-              <span className="font-serif text-[34px] font-medium">{name}</span>
-              <span className="text-[13px] text-muted">{String(index + 1).padStart(2, "0")}</span>
+              <span className="font-serif text-[34px] leading-tight font-medium">{area}</span>
+              <span className="shrink-0 text-[13px] text-muted">{city}</span>
             </Link>
           </li>
         ))}

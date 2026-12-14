@@ -49,7 +49,7 @@ export function HeroSearch() {
 
       <label className={labelClass}>
         Location
-        <input name="location" type="text" placeholder="Maitama, Asokoro, Guzape" className={fieldClass} />
+        <input name="location" type="text" placeholder="Lekki, Maitama, Old GRA" className={fieldClass} />
       </label>
 
       <label className={labelClass}>

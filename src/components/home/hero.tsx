@@ -30,7 +30,7 @@ export function Hero() {
               A finer way to find <em className="text-champagne-light">home.</em>
             </h1>
             <p className="max-w-[460px] text-[17px] leading-relaxed text-white/90">
-              Houses and apartments for sale and rent across Abuja, each one listed by an agent we have checked.
+              Houses and apartments for sale and rent across Nigeria, each one listed by an agent we have checked.
             </p>
           </div>
 

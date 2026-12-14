@@ -18,7 +18,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
           </span>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="eyebrow text-[11px] text-bronze">{listing.area}</p>
+          <p className="eyebrow text-[11px] text-bronze">
+            {listing.area}, {listing.city}
+          </p>
           <h3 className="font-serif text-[28px] leading-[1.05] font-medium group-hover:text-bronze">{listing.title}</h3>
           <p className="text-[13px] text-muted">{listingFacts(listing)}</p>
           <p className="mt-1 text-[17px] font-semibold">{formatPrice(listing)}</p>

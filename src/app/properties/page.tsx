@@ -5,12 +5,12 @@ import { ListingCard } from "@/components/listing-card";
 import { FilterBar } from "@/components/properties/filter-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { type Filters, parseFilters } from "@/lib/filters";
+import { type Filters, cities, parseFilters, toSlug } from "@/lib/filters";
 import { queryListings } from "@/lib/listings";
 
 export const metadata: Metadata = {
-  title: "Homes for sale and rent in Abuja",
-  description: "Browse houses, apartments and land across Abuja, filtered by area, type, bedrooms and price.",
+  title: "Homes for sale and rent across Nigeria",
+  description: "Browse houses, apartments and land in Lagos, Abuja, Port Harcourt, Ibadan and Enugu.",
 };
 
 /*
@@ -74,11 +74,13 @@ function Heading({ filters, total }: { filters: Filters; total: number }) {
         ? "Homes to rent"
         : "All homes";
 
+  const place = cities.find((name) => toSlug(name) === filters.city) ?? "Nigeria";
+
   return (
     <div className="bg-ink pb-28 text-ivory">
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-end justify-between gap-6 px-10 pt-14 max-sm:px-5">
         <div className="flex flex-col gap-4">
-          <p className="eyebrow text-champagne">Abuja</p>
+          <p className="eyebrow text-champagne">{place}</p>
           <h1 className="font-serif text-[clamp(48px,6vw,88px)] leading-[0.95] font-medium">{title}</h1>
         </div>
         <p aria-live="polite" className="text-night-text">

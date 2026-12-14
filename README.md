@@ -1,6 +1,6 @@
 # Keystead
 
-A modern real estate platform for discovering, listing and managing properties for sale and rent.
+A modern real estate platform for discovering, listing and managing properties for sale and rent across Nigeria.
 
 Built with Next.js (App Router), TypeScript, Tailwind CSS and Supabase.
 
@@ -37,4 +37,4 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Status
 
-In development. Done so far: homepage, listings page with filters and pagination (30 sample homes), and a details page for each home with an enquiry form. Next: Supabase.
+In development. Done so far: homepage, listings page with city and area filters and pagination (40 sample homes across Lagos, Abuja, Port Harcourt, Ibadan and Enugu), and a details page for each home with an enquiry form. Next: Supabase.

@@ -19,11 +19,11 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: {
-    default: "Keystead | Homes for sale and rent in Abuja",
+    default: "Keystead | Homes for sale and rent across Nigeria",
     template: "%s | Keystead",
   },
   description:
-    "Houses and apartments for sale and rent across Abuja, each one listed by a verified agent.",
+    "Houses, apartments and land for sale and rent in Lagos, Abuja, Port Harcourt and beyond, each one listed by a verified agent.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

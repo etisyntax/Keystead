@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/properties/[id]">
 
   return {
     title: listing.title,
-    description: `${typeLabel(listing.type)} in ${listing.area}, Abuja. ${formatPrice(listing)}.`,
+    description: `${typeLabel(listing.type)} in ${listing.area}, ${listing.city}. ${formatPrice(listing)}.`,
   };
 }
 
@@ -58,7 +58,13 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
               <Link href="/properties" className="hover:text-ink">Properties</Link> /
             </li>
             <li>
-              <Link href={`/properties?location=${toSlug(listing.area)}`} className="hover:text-ink">
+              <Link href={`/properties?city=${toSlug(listing.city)}`} className="hover:text-ink">
+                {listing.city}
+              </Link>{" "}
+              /
+            </li>
+            <li>
+              <Link href={`/properties?city=${toSlug(listing.city)}&location=${toSlug(listing.area)}`} className="hover:text-ink">
                 {listing.area}
               </Link>{" "}
               /
@@ -79,14 +85,14 @@ export default async function PropertyPage({ params }: PageProps<"/properties/[i
           <article className="flex min-w-0 flex-[1_1_560px] flex-col gap-10">
             <header className="flex flex-col gap-4">
               <p className="eyebrow text-bronze">
-                {listing.area} · {listing.status}
+                {listing.area}, {listing.city} · {listing.status}
               </p>
               <div className="flex items-start justify-between gap-6">
                 <h1 className="font-serif text-[clamp(40px,4.6vw,64px)] leading-none font-medium">{listing.title}</h1>
                 <SaveButton title={listing.title} variant="plain" />
               </div>
               <p className="text-body">
-                {listing.street}, {listing.area}, Abuja
+                {listing.street}, {listing.area}, {listing.city}
               </p>
               <p className="font-serif text-[40px] font-medium">{formatPrice(listing)}</p>
             </header>

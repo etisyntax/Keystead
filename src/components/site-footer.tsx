@@ -21,7 +21,7 @@ export function SiteFooter() {
           Keystead
         </p>
         <div className="mt-6 flex flex-wrap justify-between gap-6 border-t border-night-line pt-8 text-sm text-night-text">
-          <span>© 2026 Keystead · Abuja, Nigeria</span>
+          <span>© 2026 Keystead · Lagos · Abuja · Port Harcourt</span>
           <nav aria-label="Footer" className="flex flex-wrap gap-7">
             {footerLinks.map(([label, href]) => (
               <Link key={label} href={href} className="hover:text-champagne-light">
