@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const nextConfig: NextConfig = {
+  // Don't advertise the stack: drops the "X-Powered-By: Next.js" response header.
+  poweredByHeader: false,
   images: {
     remotePatterns: supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/**`)] : [],
   },
