@@ -29,9 +29,9 @@ export async function loadSavedSearches(userId: string, limit?: number) {
 
 export function SavedSearchRow({ search }: { search: SavedSearch & { total: number; fresh: number } }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-7 first:pt-0">
-      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2">
-        <Link href={`/account/searches/${search.id}`} className="font-serif text-[28px] leading-tight font-medium hover:text-bronze">
+    <li className="flex flex-wrap items-center justify-between gap-4 border-t border-[#efe9de] py-5 first:border-t-0">
+      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-1.5">
+        <Link href={`/account/searches/${search.id}`} className="text-[15px] font-semibold hover:text-bronze">
           {search.name}
         </Link>
         <p className="flex flex-wrap items-center gap-3 text-sm text-muted">
@@ -39,7 +39,7 @@ export function SavedSearchRow({ search }: { search: SavedSearch & { total: numb
             {search.total} {search.total === 1 ? "home matches" : "homes match"}
           </span>
           {search.fresh > 0 && (
-            <span className="rounded-full bg-champagne px-3 py-1 text-xs font-semibold text-ink">{search.fresh} new</span>
+            <span className="rounded-full bg-champagne px-2.5 py-0.5 text-[11px] font-bold text-ink">{search.fresh} new</span>
           )}
         </p>
       </div>
@@ -47,7 +47,7 @@ export function SavedSearchRow({ search }: { search: SavedSearch & { total: numb
         <DeleteSearchButton id={search.id} name={search.name} />
         <Link
           href={`/account/searches/${search.id}`}
-          className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-ivory hover:bg-ink-soft"
+          className="rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-ivory hover:bg-ink-soft"
         >
           View homes
         </Link>

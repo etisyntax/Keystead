@@ -45,9 +45,10 @@ export function RecentlyViewed({ limit, showClear = false }: { limit?: number; s
 
   if (listings.length === 0) {
     return (
-      <div className="flex max-w-[560px] flex-col items-start gap-5 py-4">
+      <div className="panel flex max-w-[640px] flex-col items-start gap-3 p-8 max-sm:p-6">
+        <h2 className="font-serif text-[28px] leading-tight font-medium">Nothing here yet</h2>
         <p className="leading-relaxed text-body">Homes you open will appear here, so you can find your way back to them.</p>
-        <Link href="/properties" className="rounded-full bg-ink px-7 py-4 text-sm font-semibold text-ivory hover:bg-ink-soft">
+        <Link href="/properties" className="mt-2 rounded-xl bg-ink px-6 py-3.5 text-sm font-bold text-ivory hover:bg-ink-soft">
           Browse homes
         </Link>
       </div>
@@ -55,7 +56,7 @@ export function RecentlyViewed({ limit, showClear = false }: { limit?: number; s
   }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6">
       {showClear && (
         <button
           type="button"
@@ -68,7 +69,7 @@ export function RecentlyViewed({ limit, showClear = false }: { limit?: number; s
           Clear history
         </button>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-x-8 gap-y-14">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-x-7 gap-y-12">
         {listings.map((listing) => (
           <ListingCard key={listing.id} listing={listing} />
         ))}

@@ -124,3 +124,51 @@ export async function changePassword(_state: PasswordState, formData: FormData):
   }
   return { saved: true };
 }
+
+export type ResetState = { error?: string; notice?: string; email?: string } | undefined;
+
+/*
+  Sends a "set a new password" link. The answer is the same whether or not
+  the email has an account, so nobody can use this to find out who signed up.
+*/
+export async function requestPasswordReset(_state: ResetState, formData: FormData): Promise<ResetState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email)) return { error: "Please enter a valid email address.", email };
+
+  const origin = (await headers()).get("origin") ?? "";
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  });
+  if (error) {
+    const text = error.message.toLowerCase();
+    if (text.includes("rate limit") || text.includes("security purposes") || text.includes("too many")) {
+      return { error: "Too many attempts. Please wait a minute and try again.", email };
+    }
+    console.error("requestPasswordReset failed", error.message);
+  }
+  return {
+    notice: `If ${email} has a Keystead account, a link to set a new password is on its way. Open it on this device.`,
+    email,
+  };
+}
+
+/* Sets the new password after the email link signed them in, then takes them home. */
+export async function setNewPassword(_state: PasswordState, formData: FormData): Promise<PasswordState> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+
+  const supabase = await createServerSupabase();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return { error: "This link has expired. Ask for a new one." };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    const text = error.message.toLowerCase();
+    if (text.includes("different from the old")) return { error: "Choose a password different from your old one." };
+    return { error: friendly(error.message) };
+  }
+  redirect(await landingFor(supabase, userData.user.id, ""));
+}

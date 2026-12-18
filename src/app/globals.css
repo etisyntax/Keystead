@@ -53,3 +53,10 @@
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
+
+/* White card used across the signed-in workspaces. */
+@utility panel {
+  background: #fff;
+  border: 1px solid #e3dccf;
+  border-radius: 18px;
+}

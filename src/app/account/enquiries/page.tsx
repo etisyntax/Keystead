@@ -15,7 +15,7 @@ type EnquiryRow = {
 };
 
 const statusStyle = {
-  new: { label: "Sent", className: "bg-white text-body" },
+  new: { label: "Sent", className: "bg-ivory text-body" },
   replied: { label: "Agent replied", className: "bg-[#e8efe9] text-[#24543a]" },
   viewing_booked: { label: "Viewing booked", className: "bg-ink text-ivory" },
   closed: { label: "Closed", className: "bg-sand/60 text-muted" },
@@ -45,30 +45,30 @@ export default async function EnquiriesPage() {
   }
 
   return (
-    <ul className="flex max-w-[900px] flex-col">
+    <ul className="flex max-w-[900px] flex-col gap-3.5">
       {enquiries.map((enquiry) => {
         const status = statusStyle[enquiry.status];
         return (
-          <li key={enquiry.id} className="flex flex-col gap-3 border-b border-line py-8 first:pt-0">
+          <li key={enquiry.id} className="panel flex flex-col gap-3 p-6 max-sm:p-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-col gap-2">
+              <div className="flex min-w-0 flex-col gap-1">
                 {enquiry.listing && (
-                  <p className="eyebrow text-[11px] text-bronze">
+                  <p className="text-xs font-bold text-bronze">
                     {enquiry.listing.area}, {enquiry.listing.city}
                   </p>
                 )}
                 {enquiry.listing ? (
-                  <Link href={`/properties/${enquiry.listing.id}`} className="font-serif text-[30px] leading-tight font-medium hover:text-bronze">
+                  <Link href={`/properties/${enquiry.listing.id}`} className="text-[15px] font-semibold hover:text-bronze">
                     {enquiry.listing.title}
                   </Link>
                 ) : (
-                  <p className="font-serif text-[30px] leading-tight font-medium text-muted">This home is no longer listed</p>
+                  <p className="text-[15px] font-semibold text-muted">This home is no longer listed</p>
                 )}
               </div>
-              <span className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${status.className}`}>{status.label}</span>
+              <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${status.className}`}>{status.label}</span>
             </div>
-            <p className="max-w-[680px] leading-relaxed text-body">{enquiry.message}</p>
-            <p className="text-sm text-muted">
+            <p className="rounded-xl bg-ivory px-4 py-3 text-sm leading-relaxed text-body">{enquiry.message}</p>
+            <p className="text-xs text-muted">
               Sent{" "}
               {new Date(enquiry.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}
             </p>

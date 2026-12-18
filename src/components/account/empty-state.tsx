@@ -1,14 +1,16 @@
 import Link from "next/link";
 
-/* Friendly empty message used on the account tabs. */
-export function EmptyState({ title, text, cta }: { title: string; text: string; cta: string }) {
+/* Friendly empty message for workspace pages: what goes here, and one way to start. */
+export function EmptyState({ title, text, cta, href = "/properties" }: { title: string; text: string; cta?: string; href?: string }) {
   return (
-    <div className="flex max-w-[560px] flex-col items-start gap-5 py-10">
-      <h2 className="font-serif text-[40px] leading-none font-medium">{title}</h2>
+    <div className="panel flex max-w-[640px] flex-col items-start gap-3 p-8 max-sm:p-6">
+      <h2 className="font-serif text-[28px] leading-tight font-medium">{title}</h2>
       <p className="leading-relaxed text-body">{text}</p>
-      <Link href="/properties" className="rounded-full bg-ink px-7 py-4 text-sm font-semibold text-ivory hover:bg-ink-soft">
-        {cta}
-      </Link>
+      {cta && (
+        <Link href={href} className="mt-2 rounded-xl bg-ink px-6 py-3.5 text-sm font-bold text-ivory hover:bg-ink-soft">
+          {cta}
+        </Link>
+      )}
     </div>
   );
 }

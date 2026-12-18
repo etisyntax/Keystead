@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyState } from "@/components/account/empty-state";
 import { ListingPhoto } from "@/components/listing-photo";
-import { reviewLabel, getAgentListings } from "@/lib/agent-data";
+import { getAgentListings, reviewLabel } from "@/lib/agent-data";
 import { formatPrice } from "@/lib/listings";
 import { requireAgent } from "@/lib/supabase/roles";
 
@@ -12,79 +13,74 @@ export default async function AgentListingsPage({ searchParams }: PageProps<"/da
   const { agent } = await requireAgent();
   const [listings, params] = await Promise.all([getAgentListings(agent.id), searchParams]);
 
+  const live = listings.filter((listing) => listing.reviewStatus === "approved" && listing.availability === "available").length;
+  const waiting = listings.filter((listing) => listing.reviewStatus === "pending").length;
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       {params.deleted && (
-        <p role="status" className="rounded-xl bg-white px-5 py-4 text-sm text-body">
+        <p role="status" className="panel px-5 py-4 text-sm text-body">
           Listing deleted.
         </p>
       )}
 
       {listings.length === 0 ? (
-        <div className="flex max-w-[560px] flex-col items-start gap-5 py-6">
-          <h2 className="font-serif text-[40px] leading-none font-medium">No listings yet</h2>
-          <p className="leading-relaxed text-body">Add your first home. It stays a draft until you send it for approval.</p>
-          <Link href="/dashboard/listings/new" className="rounded-full bg-ink px-7 py-4 text-sm font-semibold text-ivory">
-            Add a listing
-          </Link>
-        </div>
+        <EmptyState
+          title="No listings yet"
+          text="Add your first home. It stays a draft until you send it for approval."
+          cta="Add a listing"
+          href="/dashboard/listings/new"
+        />
       ) : (
-        <ul className="border-t border-line">
-          {listings.map((listing) => {
-            const review = reviewLabel[listing.reviewStatus];
-            const gone = listing.availability !== "available";
-            return (
-              <li
-                key={listing.id}
-                className="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-6 border-b border-line py-5 max-md:grid-cols-[88px_minmax(0,1fr)]"
-              >
-                <ListingPhoto
-                  path={listing.images[0]}
-                  alt=""
-                  label="No photo"
-                  sizes="120px"
-                  className="aspect-[4/3] w-[120px] max-md:w-[88px]"
-                />
-                <div className="flex min-w-0 flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${review.className}`}>{review.label}</span>
-                    {gone && (
-                      <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-ivory">
-                        {listing.availability === "sold" ? "Sold" : "Let"}
-                      </span>
-                    )}
-                  </div>
-                  <Link href={`/dashboard/listings/${listing.id}/edit`} className="truncate font-serif text-2xl font-medium hover:text-bronze">
-                    {listing.title}
-                  </Link>
-                  <p className="text-sm text-muted">
-                    {listing.area}, {listing.city} · {formatPrice(listing)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-8 max-md:col-span-2 max-md:justify-between">
-                  <dl className="flex gap-6 text-center">
-                    {[
-                      ["Views", listing.views],
-                      ["Saves", listing.saves],
-                      ["Strength", `${listing.strength}%`],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt className="eyebrow text-[10px] text-muted">{label}</dt>
-                        <dd className="font-serif text-2xl font-medium">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+        <>
+          <p className="text-sm text-body">
+            {listings.length} {listings.length === 1 ? "listing" : "listings"} · {live} live
+            {waiting > 0 && ` · ${waiting} awaiting approval`}
+          </p>
+          <ul className="panel flex flex-col px-6 max-sm:px-4">
+            {listings.map((listing) => {
+              const gone = listing.availability !== "available";
+              const badge = gone
+                ? { label: listing.availability === "sold" ? "Sold" : "Let", className: "bg-ink text-ivory" }
+                : reviewLabel[listing.reviewStatus];
+              return (
+                <li key={listing.id} className="border-t border-[#efe9de] first:border-t-0">
                   <Link
                     href={`/dashboard/listings/${listing.id}/edit`}
-                    className="rounded-full border border-ink-soft px-5 py-2.5 text-sm font-semibold hover:bg-ink hover:text-ivory"
+                    className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-5 py-4 hover:bg-ivory/40 max-md:grid-cols-[72px_minmax(0,1fr)] max-md:gap-x-3.5 max-md:gap-y-2"
                   >
-                    Manage
+                    <ListingPhoto
+                      path={listing.images[0]}
+                      alt=""
+                      label="No photo"
+                      sizes="96px"
+                      className="aspect-[4/3] w-[96px] rounded-[10px] max-md:w-[72px]"
+                    />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="truncate text-[15px] font-semibold">{listing.title}</span>
+                      <span className="truncate text-[13px] text-muted">
+                        {listing.area}, {listing.city} · {formatPrice(listing)}
+                      </span>
+                      <span className={`mt-1 self-start rounded-full px-2.5 py-1 text-[11px] font-bold ${badge.className}`}>{badge.label}</span>
+                    </span>
+                    <span className="flex items-center gap-6 text-center max-md:col-span-2 max-md:justify-start max-md:gap-5 max-md:pl-[86px] max-md:text-left">
+                      {[
+                        ["Views", listing.views.toLocaleString("en-NG")],
+                        ["Saves", listing.saves.toLocaleString("en-NG")],
+                        ["Strength", `${listing.strength}%`],
+                      ].map(([label, value]) => (
+                        <span key={label} className="flex flex-col">
+                          <span className="font-serif text-[22px] leading-none font-semibold">{value}</span>
+                          <span className="mt-1 text-[11px] text-muted">{label}</span>
+                        </span>
+                      ))}
+                    </span>
                   </Link>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

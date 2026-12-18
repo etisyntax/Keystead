@@ -63,8 +63,8 @@ export default async function EditListingPage({ params, searchParams }: PageProp
   const review = reviewLabel[listing.review_status];
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2.5">
         <Link href="/dashboard/listings" className="text-sm font-semibold text-muted hover:text-ink">
           My listings /
         </Link>
@@ -76,7 +76,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
             </span>
           )}
         </div>
-        <h2 className="font-serif text-[clamp(36px,4vw,52px)] leading-none font-medium">{listing.title}</h2>
+        <h1 className="font-serif text-[clamp(32px,4vw,44px)] leading-none font-medium">{listing.title}</h1>
         {listing.published && (
           <Link href={`/properties/${listing.id}`} className="self-start border-b border-ink-soft pb-0.5 text-sm font-semibold">
             View live page ({listing.views} views)
@@ -85,7 +85,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
       </div>
 
       {query.created && (
-        <p role="status" className="rounded-xl bg-white px-5 py-4 text-sm text-body">
+        <p role="status" className="panel px-5 py-4 text-sm text-body">
           Details saved as a draft. Now add photos, then send it for approval.
         </p>
       )}
@@ -100,17 +100,17 @@ export default async function EditListingPage({ params, searchParams }: PageProp
         </p>
       )}
 
-      <div className="flex flex-wrap items-start gap-10">
-        <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-10">
-          <section aria-labelledby="photos-heading" className="flex flex-col gap-5 rounded-3xl bg-white p-8 max-sm:p-5">
-            <h3 id="photos-heading" className="font-serif text-[30px] leading-none font-medium">
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-5">
+          <section aria-labelledby="photos-heading" className="panel flex flex-col gap-5 p-7 max-sm:p-5">
+            <h3 id="photos-heading" className="text-[17px] font-bold">
               Photos
             </h3>
             <PhotoManager listingId={listing.id} initial={photos} />
           </section>
 
-          <section aria-labelledby="details-heading" className="flex flex-col gap-5 rounded-3xl bg-white p-8 max-sm:p-5">
-            <h3 id="details-heading" className="font-serif text-[30px] leading-none font-medium">
+          <section aria-labelledby="details-heading" className="panel flex flex-col gap-5 p-7 max-sm:p-5">
+            <h3 id="details-heading" className="text-[17px] font-bold">
               Details
             </h3>
             <ListingForm
@@ -135,10 +135,10 @@ export default async function EditListingPage({ params, searchParams }: PageProp
           </section>
         </div>
 
-        <aside className="flex flex-[1_1_300px] flex-col gap-6 lg:sticky lg:top-6">
-          <section aria-labelledby="strength-heading" className="flex flex-col gap-4 rounded-3xl bg-ink p-7 text-ivory">
+        <aside className="flex flex-[1_1_300px] flex-col gap-5 lg:sticky lg:top-6">
+          <section aria-labelledby="strength-heading" className="flex flex-col gap-4 rounded-[18px] bg-ink p-6 text-ivory">
             <div className="flex items-baseline justify-between">
-              <h3 id="strength-heading" className="eyebrow text-champagne">
+              <h3 id="strength-heading" className="text-sm font-semibold text-champagne">
                 Listing strength
               </h3>
               <span className="font-serif text-[44px] leading-none">{strength.score}%</span>
@@ -164,7 +164,7 @@ export default async function EditListingPage({ params, searchParams }: PageProp
             )}
           </section>
 
-          <section className="rounded-3xl bg-white p-7">
+          <section className="panel p-6">
             <ListingActions
               id={listing.id}
               reviewStatus={listing.review_status}

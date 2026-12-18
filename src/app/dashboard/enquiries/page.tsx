@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyState } from "@/components/account/empty-state";
 import { EnquiryActions } from "@/components/agent/enquiry-actions";
 import { getAgentEnquiries } from "@/lib/agent-data";
 import { requireAgent } from "@/lib/supabase/roles";
@@ -13,48 +14,59 @@ export default async function AgentEnquiriesPage() {
 
   if (enquiries.length === 0) {
     return (
-      <div className="flex max-w-[560px] flex-col gap-4 py-6">
-        <h2 className="font-serif text-[40px] leading-none font-medium">No enquiries yet</h2>
-        <p className="leading-relaxed text-body">
-          When a buyer books a viewing on one of your homes, it lands here. Reply on WhatsApp in one tap.
-        </p>
-      </div>
+      <EmptyState
+        title="No enquiries yet"
+        text="When a buyer books a viewing on one of your homes, it lands here. Reply on WhatsApp in one tap."
+      />
     );
   }
 
   const unread = enquiries.filter((enquiry) => enquiry.status === "new").length;
 
   return (
-    <div className="flex flex-col gap-8">
-      <p className="text-body">
+    <div className="flex flex-col gap-5">
+      <p className="text-sm text-body">
         {enquiries.length} {enquiries.length === 1 ? "enquiry" : "enquiries"}
         {unread > 0 && ` · ${unread} new`}
       </p>
-      <ul className="flex max-w-[980px] flex-col">
+      <ul className="flex max-w-[980px] flex-col gap-3.5">
         {enquiries.map((enquiry) => (
-          <li key={enquiry.id} className="flex flex-col gap-5 border-b border-line py-8 first:pt-0">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex flex-col gap-1">
-                <p className="font-serif text-[28px] leading-tight font-medium">{enquiry.name}</p>
-                <p className="text-sm text-muted">
+          <li key={enquiry.id} className="panel flex flex-col gap-4 p-6 max-sm:p-4">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f3eadb] text-sm font-bold text-bronze">
+                {enquiry.name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase())
+                  .join("")}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">
+                  {enquiry.name}
+                  {enquiry.status === "new" && (
+                    <span className="rounded-full bg-champagne px-2 py-0.5 text-[11px] font-bold text-ink">New</span>
+                  )}
+                </p>
+                <p className="truncate text-[13px] text-muted">
                   {enquiry.email}
                   {enquiry.phone && ` · ${enquiry.phone}`}
                 </p>
               </div>
-              <p className="text-sm text-muted">
+              <p className="shrink-0 text-xs text-muted">
                 {new Date(enquiry.createdAt).toLocaleString("en-NG", {
                   day: "numeric",
                   month: "short",
                   hour: "numeric",
                   minute: "2-digit",
+                  timeZone: "Africa/Lagos",
                 })}
               </p>
             </div>
-            <div className="flex flex-col gap-2">
-              <Link href={`/properties/${enquiry.listing.id}`} className="eyebrow text-[11px] text-bronze hover:underline">
+            <div className="flex flex-col gap-1.5 rounded-xl bg-ivory px-4 py-3.5">
+              <Link href={`/properties/${enquiry.listing.id}`} className="text-xs font-bold text-bronze hover:underline">
                 {enquiry.listing.title} · {enquiry.listing.area}, {enquiry.listing.city}
               </Link>
-              <p className="max-w-[720px] leading-relaxed whitespace-pre-line text-body">{enquiry.message}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-line text-body">{enquiry.message}</p>
             </div>
             <EnquiryActions
               id={enquiry.id}

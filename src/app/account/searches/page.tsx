@@ -24,7 +24,7 @@ export default async function SavedSearchesPage() {
   }
 
   return (
-    <ul className="flex max-w-[900px] flex-col">
+    <ul className="panel flex max-w-[900px] flex-col px-6 max-sm:px-4">
       {searches.map((search) => (
         <SavedSearchRow key={search.id} search={search} />
       ))}

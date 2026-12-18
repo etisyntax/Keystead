@@ -35,11 +35,11 @@ export default async function SavedHomesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      <p className="text-body">
+    <div className="flex flex-col gap-6">
+      <p className="text-sm text-body">
         {saved.length} saved {saved.length === 1 ? "home" : "homes"}
       </p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-x-8 gap-y-14">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-x-7 gap-y-12">
         {saved.map((listing) => (
           <ListingCard key={listing.id} listing={listing} />
         ))}
