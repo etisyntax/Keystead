@@ -50,6 +50,12 @@ export async function sendEnquiry(listingId: string, formData: FormData): Promis
     message,
   });
 
+  if (error?.message.includes("enquiry_duplicate")) {
+    return { ok: false, error: "You've just sent an enquiry about this home. The agent will be in touch soon." };
+  }
+  if (error?.message.includes("enquiry_rate_limited")) {
+    return { ok: false, error: "Too many enquiries in a short time. Please try again in an hour." };
+  }
   if (error) {
     console.error("sendEnquiry failed", error.message);
     return { ok: false, error: "Your enquiry could not be sent. Please try again in a moment." };

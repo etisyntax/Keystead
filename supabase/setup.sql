@@ -716,3 +716,83 @@ $$;
 grant select on public.agent_invites to authenticated;
 grant execute on function public.invite_agent(text, text, text, text), public.cancel_agent_invite(text),
   public.remove_agent(text) to authenticated;
+
+-- 13. SPAM AND FAKE-VIEW LIMITS. Safe to run more than once.
+
+-- Enquiries: at most 5 an hour from one email, one per home every 10 minutes,
+-- and 20 an hour on any one home, so a script can't flood an agent's inbox.
+create index if not exists enquiries_email_idx on public.enquiries (lower(email), created_at desc);
+
+create or replace function public.limit_enquiries()
+returns trigger
+language plpgsql
+security definer set search_path = ''
+as $$
+begin
+  if (select count(*) from public.enquiries
+      where lower(email) = lower(new.email) and created_at > now() - interval '1 hour') >= 5 then
+    raise exception 'enquiry_rate_limited' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.enquiries
+      where lower(email) = lower(new.email) and listing_id = new.listing_id
+        and created_at > now() - interval '10 minutes') then
+    raise exception 'enquiry_duplicate' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.enquiries
+      where listing_id = new.listing_id and created_at > now() - interval '1 hour') >= 20 then
+    raise exception 'enquiry_rate_limited' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists limit_enquiries on public.enquiries;
+create trigger limit_enquiries
+  before insert on public.enquiries
+  for each row execute function public.limit_enquiries();
+
+-- Views: one per visitor per home per hour. Visitors are told apart by a
+-- one-way hash of their network address; the address itself is never stored.
+create table if not exists public.listing_view_hits (
+  listing_id text not null references public.listings (id) on delete cascade,
+  visitor text not null,
+  hour timestamptz not null,
+  primary key (listing_id, visitor, hour)
+);
+
+alter table public.listing_view_hits enable row level security;
+-- No policies: only the function below touches this table.
+
+create or replace function public.record_listing_view(listing_id text)
+returns void
+language plpgsql
+security definer set search_path = ''
+as $$
+declare
+  headers json := nullif(current_setting('request.headers', true), '')::json;
+  address text := coalesce(
+    split_part(headers ->> 'x-forwarded-for', ',', 1),
+    headers ->> 'cf-connecting-ip',
+    headers ->> 'x-real-ip',
+    'unknown'
+  );
+  fresh int;
+begin
+  insert into public.listing_view_hits (listing_id, visitor, hour)
+  select record_listing_view.listing_id, md5(trim(address) || ':keystead'), date_trunc('hour', now())
+  where exists (select 1 from public.listings l where l.id = record_listing_view.listing_id and l.published)
+  on conflict do nothing;
+  get diagnostics fresh = row_count;
+
+  if fresh > 0 then
+    perform set_config('keystead.counting_view', 'on', true);
+    update public.listings set views = views + 1 where id = record_listing_view.listing_id and published;
+    perform set_config('keystead.counting_view', 'off', true);
+  end if;
+
+  -- Keep the table small: hits older than two days are no longer needed.
+  delete from public.listing_view_hits where hour < now() - interval '2 days';
+end;
+$$;
+
+grant execute on function public.record_listing_view(text) to anon, authenticated;
