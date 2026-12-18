@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { setEnquiryStatus } from "@/app/dashboard/actions";
+import { toWhatsApp } from "@/lib/whatsapp";
 
 type Status = "new" | "replied" | "viewing_booked" | "closed";
 
@@ -11,14 +12,6 @@ const options: { value: Status; label: string }[] = [
   { value: "viewing_booked", label: "Viewing booked" },
   { value: "closed", label: "Closed" },
 ];
-
-/* Nigerian numbers in WhatsApp's format: 0803 123 4567 becomes 2348031234567. */
-function toWhatsApp(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("234")) return digits;
-  if (digits.startsWith("0")) return `234${digits.slice(1)}`;
-  return digits;
-}
 
 type EnquiryActionsProps = {
   id: string;
