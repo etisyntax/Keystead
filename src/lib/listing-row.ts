@@ -50,5 +50,6 @@ export const toListing = (row: ListingRow): Listing => ({
 });
 
 /* Public web address of a photo in the listing-photos storage bucket. */
+/* Agents' uploads live in Supabase storage. Sample homes use full links to free Unsplash photos. */
 export const photoUrl = (path: string) =>
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/listing-photos/${path}`;
+  path.startsWith("https://") ? path : `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/listing-photos/${path}`;

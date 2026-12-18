@@ -861,3 +861,58 @@ $$;
 
 revoke execute on function public.admin_overview(), public.admin_people() from public, anon;
 grant execute on function public.admin_overview(), public.admin_people() to authenticated;
+
+-- 15. PHOTOS FOR THE SAMPLE HOMES: free Unsplash photos (unsplash.com/license).
+-- Each sample home gets an outside shot that suits its type, then three
+-- inside shots (land gets two land shots). Homes that already have photos,
+-- and every agent's own listing, are left alone. Safe to run more than once.
+do $$
+declare
+  u text := 'https://images.unsplash.com/photo-';
+  q text := '?auto=format&fit=crop&w=1600&q=75';
+  houses text[] := array[
+    '1600596542815-ffad4c1539a9', '1758448756207-54505680d130', '1580587771525-78b9dba3b914',
+    '1787088988806-7ec503692b85', '1479839672679-a46483c0e7c8', '1523217582562-09d0def993a6',
+    '1766603636700-e9d80473f40f', '1721815693498-cc28507c0ba2', '1511452885600-a3d2c9148a31',
+    '1512917774080-9991f1c4c750'];
+  blocks text[] := array[
+    '1597047084897-51e81819a499', '1776090974926-0ffca9a8177e', '1778062374932-136eec7b04f9',
+    '1782025419568-7855be5f17d0', '1771909712755-bfd271c1d75c', '1507579827759-e45b4f9a9a27'];
+  rooms text[] := array[
+    '1522708323590-d24dbb6b0267', '1757524503555-b62633f47670', '1502672260266-1c1ef2d93688',
+    '1773578978637-c9771e7a9913', '1560448204-e02f11c3d0e2', '1583847268964-b28dc8f51f92',
+    '1759691555393-60cd5355d840', '1763827513396-5917fc6c84f3', '1564078516393-cf04bd966897',
+    '1774311237295-a65a4c1ff38a', '1484154218962-a197022b5858', '1628592102751-ba83b0314276',
+    '1512918728675-ed5a9ecdebfd', '1774199679021-db3b421867c3', '1605774337664-7a846e9cdf17',
+    '1618221195710-dd6b41faaea6', '1774199496664-a9690967be5a'];
+  land text[] := array[
+    '1747854805840-9be7d5e360e6', '1637555754372-54538a035312', '1586859821397-c81e4971ca82',
+    '1600270074098-f51a52d71a37', '1653663786108-21ca52a24171'];
+  home record;
+  n int := 0;
+  k int;
+begin
+  for home in
+    select l.id, l.type, l.title from public.listings l
+    where l.agent_id in ('amara-okafor', 'tunde-bello', 'halima-yusuf', 'chidi-eze', 'ifeoma-nwosu')
+      and not exists (select 1 from public.listing_images i where i.listing_id = l.id)
+    order by l.id
+  loop
+    if home.type = 'land' then
+      insert into public.listing_images (listing_id, path, alt, position) values
+        (home.id, u || land[1 + n % 5] || q, home.title, 0),
+        (home.id, u || land[1 + (n + 2) % 5] || q, home.title || ', the site', 1);
+    else
+      insert into public.listing_images (listing_id, path, alt, position) values
+        (home.id, u || (case when home.type in ('apartment', 'penthouse') then blocks[1 + n % 6] else houses[1 + n % 10] end) || q,
+         home.title || ', outside', 0);
+      for k in 1..3 loop
+        insert into public.listing_images (listing_id, path, alt, position)
+        values (home.id, u || rooms[1 + (n * 3 + k) % 17] || q, home.title || ', inside', k);
+      end loop;
+    end if;
+    n := n + 1;
+  end loop;
+  raise notice 'Added photos to % sample homes', n;
+end;
+$$;

@@ -7,7 +7,11 @@ const nextConfig: NextConfig = {
   // Don't advertise the stack: drops the "X-Powered-By: Next.js" response header.
   poweredByHeader: false,
   images: {
-    remotePatterns: supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/**`)] : [],
+    remotePatterns: [
+      ...(supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/**`)] : []),
+      // Free Unsplash photos for the sample homes and the homepage.
+      new URL("https://images.unsplash.com/**"),
+    ],
   },
   /* config options here */
   cacheComponents: true,

@@ -1,4 +1,4 @@
-import { PhotoSlot } from "@/components/photo-slot";
+import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import { HeroSearch } from "./hero-search";
 
@@ -11,10 +11,13 @@ export function Hero() {
   return (
     <section className="bg-ivory p-4">
       <div className="relative flex min-h-[860px] flex-col overflow-hidden rounded-[28px] bg-[#2e3b3f] text-white">
-        <PhotoSlot
-          tone="dark"
-          label="Hero photo: a modern home with pool, wide shot"
-          className="absolute inset-0"
+        <Image
+          src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2400&q=80"
+          alt="A modern white home with a swimming pool"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
         />
         {/* Darkens the top and bottom so white text stays readable on any photo. */}
         <div
