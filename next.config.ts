@@ -9,8 +9,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       ...(supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/**`)] : []),
-      // Free Unsplash photos for the sample homes and the homepage.
-      new URL("https://images.unsplash.com/**"),
+      // Free Unsplash photos for the sample homes and the homepage. Their links carry
+      // size and quality settings after "?", so query strings must be allowed here
+      // (a new URL(...) pattern blocks them).
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
     ],
   },
   /* config options here */
