@@ -796,3 +796,68 @@ end;
 $$;
 
 grant execute on function public.record_listing_view(text) to anon, authenticated;
+
+-- 14. ADMIN DASHBOARD: site figures and the people list. Admins only.
+-- Safe to run more than once.
+
+-- Headline figures for the admin overview, in one call.
+create or replace function public.admin_overview()
+returns json
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can see this';
+  end if;
+  return json_build_object(
+    'live_listings', (select count(*) from public.listings where published and availability = 'available'),
+    'pending_reviews', (select count(*) from public.listings where review_status = 'pending'),
+    'agents', (select count(*) from public.agents where user_id is not null),
+    'invites_waiting', (select count(*) from public.agent_invites where joined_at is null),
+    'buyers', (select count(*) from public.profiles where role = 'user'),
+    'new_buyers_week', (select count(*) from public.profiles where role = 'user' and created_at > now() - interval '7 days'),
+    'enquiries_week', (select count(*) from public.enquiries where created_at > now() - interval '7 days'),
+    'enquiries_unanswered', (select count(*) from public.enquiries where status = 'new'),
+    'views_total', (select coalesce(sum(views), 0) from public.listings),
+    'saves_total', (select count(*) from public.saved_listings)
+  );
+end;
+$$;
+
+-- Everyone with an account, with the email and last sign-in that only
+-- the auth system holds. Newest first.
+create or replace function public.admin_people()
+returns table (
+  id uuid,
+  email text,
+  full_name text,
+  role text,
+  agency text,
+  created_at timestamptz,
+  last_sign_in_at timestamptz,
+  enquiries bigint,
+  saves bigint
+)
+language plpgsql
+stable
+security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can see this';
+  end if;
+  return query
+    select p.id, u.email::text, p.full_name, p.role, a.agency, p.created_at, u.last_sign_in_at,
+      (select count(*) from public.enquiries e where e.user_id = p.id),
+      (select count(*) from public.saved_listings s where s.user_id = p.id)
+    from public.profiles p
+    join auth.users u on u.id = p.id
+    left join public.agents a on a.user_id = p.id
+    order by p.created_at desc;
+end;
+$$;
+
+revoke execute on function public.admin_overview(), public.admin_people() from public, anon;
+grant execute on function public.admin_overview(), public.admin_people() to authenticated;

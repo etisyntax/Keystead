@@ -56,8 +56,11 @@ export const workspaces: Record<WorkspaceKey, Workspace> = {
   admin: {
     name: "Admin",
     nav: [
-      { href: "/admin", label: "Agents", icon: "people", exact: true },
+      { href: "/admin", label: "Overview", icon: "overview", exact: true },
       { href: "/admin/listings", label: "Listing reviews", icon: "check" },
+      { href: "/admin/agents", label: "Agents", icon: "people" },
+      { href: "/admin/users", label: "Members", icon: "user" },
+      { href: "/admin/enquiries", label: "Enquiries", icon: "inbox" },
     ],
     action: { href: "/admin/listings", label: "Review queue", icon: "check" },
     footer: [
@@ -65,9 +68,10 @@ export const workspaces: Record<WorkspaceKey, Workspace> = {
       { href: "/account/settings", label: "Settings", icon: "settings" },
     ],
     tabs: [
-      { href: "/admin", label: "Agents", icon: "people", exact: true },
+      { href: "/admin", label: "Overview", icon: "overview", exact: true },
       { href: "/admin/listings", label: "Reviews", icon: "check" },
-      { href: "/properties", label: "Site", icon: "external" },
+      { href: "/admin/agents", label: "Agents", icon: "people" },
+      { href: "/admin/enquiries", label: "Enquiries", icon: "inbox" },
       { href: "/account/settings", label: "Account", icon: "user" },
     ],
   },
@@ -95,7 +99,9 @@ export const workspaces: Record<WorkspaceKey, Workspace> = {
 export const pageTitles: Record<string, string> = {
   "/dashboard/listings": "My listings",
   "/dashboard/enquiries": "Enquiries",
-  "/admin": "Agents",
+  "/admin/agents": "Agents",
+  "/admin/users": "Members",
+  "/admin/enquiries": "All enquiries",
   "/admin/listings": "Listing reviews",
   "/account/saved": "Saved homes",
   "/account/searches": "Saved searches",

@@ -58,7 +58,8 @@ export const navByRole: Record<Role, { links: NavItem[]; secondary?: NavItem; pr
   },
   admin: {
     links: [
-      { label: "Agents", href: "/admin" },
+      { label: "Admin overview", href: "/admin" },
+      { label: "Agents", href: "/admin/agents" },
       { label: "Listing reviews", href: "/admin/listings" },
       { label: "Browse site", href: "/properties" },
     ],
